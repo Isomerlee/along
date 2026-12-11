@@ -1,0 +1,583 @@
+{
+ "centre": [
+  -2.2891,
+  10.1509,
+  0.8795
+ ],
+ "size": 74.86,
+ "cell": 0.14,
+ "parts": [
+  {
+   "name": "cam_substrate",
+   "kind": "satin",
+   "colour": "#202124",
+   "v": [
+    0,
+    1419
+   ],
+   "i": [
+    0,
+    8499
+   ]
+  },
+  {
+   "name": "cam_holder",
+   "kind": "matte",
+   "colour": "#1A1A1C",
+   "v": [
+    1419,
+    2153
+   ],
+   "i": [
+    8499,
+    12900
+   ]
+  },
+  {
+   "name": "cam_barrel",
+   "kind": "matte",
+   "colour": "#1A1A1C",
+   "v": [
+    3572,
+    1770
+   ],
+   "i": [
+    21399,
+    10737
+   ]
+  },
+  {
+   "name": "cam_flex",
+   "kind": "film",
+   "colour": "#151517",
+   "v": [
+    5342,
+    1480
+   ],
+   "i": [
+    32136,
+    9714
+   ]
+  },
+  {
+   "name": "cam_stiffener",
+   "kind": "satin",
+   "colour": "#2A2B2E",
+   "v": [
+    6822,
+    720
+   ],
+   "i": [
+    41850,
+    4350
+   ]
+  },
+  {
+   "name": "pcb",
+   "kind": "satin",
+   "colour": "#202124",
+   "v": [
+    7542,
+    14237
+   ],
+   "i": [
+    46200,
+    85410
+   ]
+  },
+  {
+   "name": "pcb_shield",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    21779,
+    3054
+   ],
+   "i": [
+    131610,
+    18327
+   ]
+  },
+  {
+   "name": "pcb_ics",
+   "kind": "satin",
+   "colour": "#111113",
+   "v": [
+    24833,
+    2940
+   ],
+   "i": [
+    149937,
+    17631
+   ]
+  },
+  {
+   "name": "pcb_xtal",
+   "kind": "metal",
+   "colour": "#B4B8BE",
+   "v": [
+    27773,
+    531
+   ],
+   "i": [
+    167568,
+    3174
+   ]
+  },
+  {
+   "name": "pcb_antenna",
+   "kind": "matte",
+   "colour": "#D8D8D6",
+   "v": [
+    28304,
+    373
+   ],
+   "i": [
+    170742,
+    2226
+   ]
+  },
+  {
+   "name": "pcb_caps",
+   "kind": "satin",
+   "colour": "#6A6C70",
+   "v": [
+    28677,
+    2061
+   ],
+   "i": [
+    172968,
+    12237
+   ]
+  },
+  {
+   "name": "pcb_res",
+   "kind": "satin",
+   "colour": "#111113",
+   "v": [
+    30738,
+    260
+   ],
+   "i": [
+    185205,
+    1479
+   ]
+  },
+  {
+   "name": "pcb_pads",
+   "kind": "metal",
+   "colour": "#BFC2C7",
+   "v": [
+    30998,
+    166
+   ],
+   "i": [
+    186684,
+    1053
+   ]
+  },
+  {
+   "name": "pcb_conn",
+   "kind": "satin",
+   "colour": "#2C2D30",
+   "v": [
+    31164,
+    900
+   ],
+   "i": [
+    187737,
+    5388
+   ]
+  },
+  {
+   "name": "sensor_body",
+   "kind": "satin",
+   "colour": "#111113",
+   "v": [
+    32064,
+    462
+   ],
+   "i": [
+    193125,
+    2763
+   ]
+  },
+  {
+   "name": "sensor_emitter",
+   "kind": "lens",
+   "colour": "#242426",
+   "v": [
+    32526,
+    19
+   ],
+   "i": [
+    195888,
+    93
+   ]
+  },
+  {
+   "name": "sensor_detector",
+   "kind": "lens",
+   "colour": "#281E50",
+   "v": [
+    32545,
+    30
+   ],
+   "i": [
+    195981,
+    180
+   ]
+  },
+  {
+   "name": "bat_pouch",
+   "kind": "metal",
+   "colour": "#B9BDC3",
+   "v": [
+    32575,
+    12562
+   ],
+   "i": [
+    196161,
+    75360
+   ]
+  },
+  {
+   "name": "bat_tape",
+   "kind": "film",
+   "colour": "#141416",
+   "v": [
+    45137,
+    4209
+   ],
+   "i": [
+    271521,
+    32673
+   ]
+  },
+  {
+   "name": "bat_pcm",
+   "kind": "satin",
+   "colour": "#202124",
+   "v": [
+    49346,
+    1111
+   ],
+   "i": [
+    304194,
+    6654
+   ]
+  },
+  {
+   "name": "bat_pcm_ic",
+   "kind": "satin",
+   "colour": "#111113",
+   "v": [
+    50457,
+    241
+   ],
+   "i": [
+    310848,
+    1422
+   ]
+  },
+  {
+   "name": "bat_tabs",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    50698,
+    185
+   ],
+   "i": [
+    312270,
+    1209
+   ]
+  },
+  {
+   "name": "bat_wire_red",
+   "kind": "satin",
+   "colour": "#4A4B4E",
+   "v": [
+    50883,
+    64
+   ],
+   "i": [
+    313479,
+    372
+   ]
+  },
+  {
+   "name": "bat_wire_black",
+   "kind": "matte",
+   "colour": "#141414",
+   "v": [
+    50947,
+    63
+   ],
+   "i": [
+    313851,
+    366
+   ]
+  },
+  {
+   "name": "touch_fpc",
+   "kind": "film",
+   "colour": "#151517",
+   "v": [
+    51010,
+    23620
+   ],
+   "i": [
+    314217,
+    158652
+   ]
+  },
+  {
+   "name": "mic_substrate",
+   "kind": "satin",
+   "colour": "#202124",
+   "v": [
+    74630,
+    580
+   ],
+   "i": [
+    472869,
+    3498
+   ]
+  },
+  {
+   "name": "mic_lid",
+   "kind": "metal",
+   "colour": "#B4B8BE",
+   "v": [
+    75210,
+    715
+   ],
+   "i": [
+    476367,
+    4344
+   ]
+  },
+  {
+   "name": "mic_flex",
+   "kind": "film",
+   "colour": "#151517",
+   "v": [
+    75925,
+    689
+   ],
+   "i": [
+    480711,
+    4122
+   ]
+  },
+  {
+   "name": "trans_housing",
+   "kind": "metal",
+   "colour": "#A9ADB3",
+   "v": [
+    76614,
+    9544
+   ],
+   "i": [
+    484833,
+    57255
+   ]
+  },
+  {
+   "name": "trans_cap",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    86158,
+    5477
+   ],
+   "i": [
+    542088,
+    32853
+   ]
+  },
+  {
+   "name": "trans_pads",
+   "kind": "metal",
+   "colour": "#BFC2C7",
+   "v": [
+    91635,
+    96
+   ],
+   "i": [
+    574941,
+    600
+   ]
+  },
+  {
+   "name": "trans_flex",
+   "kind": "film",
+   "colour": "#151517",
+   "v": [
+    91731,
+    573
+   ],
+   "i": [
+    575541,
+    3780
+   ]
+  },
+  {
+   "name": "pogo_flex",
+   "kind": "film",
+   "colour": "#151517",
+   "v": [
+    92304,
+    410
+   ],
+   "i": [
+    579321,
+    2742
+   ]
+  },
+  {
+   "name": "shell_bosses",
+   "kind": "gloss",
+   "colour": "#F7F6F3",
+   "v": [
+    92714,
+    2540
+   ],
+   "i": [
+    582063,
+    15201
+   ]
+  },
+  {
+   "name": "cam_bracket",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    95254,
+    1805
+   ],
+   "i": [
+    597264,
+    11745
+   ]
+  },
+  {
+   "name": "screws_cam",
+   "kind": "metal",
+   "colour": "#8F9399",
+   "v": [
+    97059,
+    187
+   ],
+   "i": [
+    609009,
+    1212
+   ]
+  },
+  {
+   "name": "conn_cover",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    97246,
+    1484
+   ],
+   "i": [
+    610221,
+    9861
+   ]
+  },
+  {
+   "name": "screws_conn",
+   "kind": "metal",
+   "colour": "#8F9399",
+   "v": [
+    98730,
+    78
+   ],
+   "i": [
+    620082,
+    492
+   ]
+  },
+  {
+   "name": "trans_bracket",
+   "kind": "metal",
+   "colour": "#C9CBCF",
+   "v": [
+    98808,
+    1517
+   ],
+   "i": [
+    620574,
+    9939
+   ]
+  },
+  {
+   "name": "screws_trans",
+   "kind": "metal",
+   "colour": "#8F9399",
+   "v": [
+    100325,
+    158
+   ],
+   "i": [
+    630513,
+    969
+   ]
+  },
+  {
+   "name": "bat_seal",
+   "kind": "metal",
+   "colour": "#B9BDC3",
+   "v": [
+    100483,
+    390
+   ],
+   "i": [
+    631482,
+    2460
+   ]
+  },
+  {
+   "name": "bat_pulltab",
+   "kind": "film",
+   "colour": "#141416",
+   "v": [
+    100873,
+    438
+   ],
+   "i": [
+    633942,
+    3468
+   ]
+  },
+  {
+   "name": "bat_label",
+   "kind": "satin",
+   "colour": "#26272A",
+   "v": [
+    101311,
+    1589
+   ],
+   "i": [
+    637410,
+    12297
+   ]
+  },
+  {
+   "name": "bat_print",
+   "kind": "matte",
+   "colour": "#BDBFC3",
+   "v": [
+    102900,
+    554
+   ],
+   "i": [
+    649707,
+    2310
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Along · The Making of Along</title>
+<link rel="icon" href="data:,">
+<!-- See the Process. Opened full screen over the booth tablet (scenario.html #reader); ?lang=en|ko.
+     11/26 night, 경석: first a magazine page ("매거진이나 블로그처럼, 프로젝트가 어떻게 진행됐는지 · 제품 설계 · 시스템 작동"),
+     then "apple.com/kr/airpods-pro 스타일로, 스크롤하면 모델에서 부품이 빠지고 돌아가고" + "위 네비게이션 바는 기존 (태블릿) 과 통일",
+     then "말투까지 따라하라는 건 아니었고, 내용 전달 방식은 예전이 더 나음": the look is Apple's (full-width black / grey / white
+     bands, large type, words rising in), the words are the magazine page's.
+     "내리기만 해도 화면이 자동으로 움직여야, 옆으로 넘겨 보세요 같은 건 안 됨": the six moments (07) are held on screen and slide
+     sideways while the page is scrolled down (.hscroll); nothing to swipe.
+     "분해해서 나오는 거랑 액션은 별개로": the explode (04) plays one thing at a time: it comes apart, it holds and the four part
+     names come in one by one, the names go, then it closes, then the one-line caption.
+     11/27, 경석: chapters in a new order: 01 problem + U-BUS (longer) · 02 research · 03 findings -> features · 04 unit ·
+     05 app · 06 system (first put after 03, then "다시 앱 뒤로") · 07 user scenario · 08 working prototype (inside, a diagram, tests told like a person) · 09 a gallery
+     of the real photos (first a timeline of pictures, then "타임라인 말고 갤러리, 아이폰 갤러리처럼"). The booth chapter and the "found by feel" card are gone, and the app's type rule.
+     - Top row as the tablet's own: logo at 28 px, Start over (42 px glass pill), EN | KR on black.
+     - Everything starts on the logo's line (28 px), as on the tablet.
+     - Explode frames: modeling model v3 (form/render_model_motion.html ?record, black ground, web/process/explode/f00-f57.jpg).
+     - Pictures for 01 and 09: code/process_images.py.
+     Facts from the project files. Pretendard, letter spacing -3 %, Hangul 94 %; weights: headings 600, labels 500, text 400
+     (11/26 night "폰트 더 얇게"), the top row keeps the tablet's 600. -->
+<style>
+  @font-face { font-family:"Along Pretendard"; src:url(fonts/PretendardVariable.ttf) format("truetype"); font-weight:45 920; font-display:block; }
+  @font-face { font-family:"Along Pretendard"; src:url(fonts/PretendardVariable.ttf) format("truetype"); font-weight:45 920; font-display:block;
+               size-adjust:94%; unicode-range:U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
+  :root { --ink:#191F28; --ink2:#333D4B; --mute:#6B7684; --mute-d:#8B95A1; --line:#E5E8EB; --light:#F2F4F6; --lime:#FFE070; --lime-ink:#1F1A00;
+          --dark:#202124; --coral:#F26B4F; --m:28px; --side:96px; --ease:cubic-bezier(.16,1,.3,1); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  *, *::before, *::after { letter-spacing:-.03em; }
+  body { font-family:"Along Pretendard", "Malgun Gothic", sans-serif; background:#000; color:#fff; -webkit-font-smoothing:antialiased;
+         word-break:keep-all; overflow-wrap:break-word; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; overflow-x:hidden; }
+  img { display:block; max-width:100%; -webkit-user-drag:none; }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+  html[data-lang="en"] [lang="ko"], html[data-lang="ko"] [lang="en"] { display:none !important; }
+  .num { font-variant-numeric:tabular-nums; }
+  /* no scroll bar, on a computer too (11/29, 경석): the tablet's floats and takes no width, a laptop's took 15 px */
+  html { scrollbar-width:none; } ::-webkit-scrollbar { display:none; }
+
+  /* the top row: the tablet's own (scenario.html .top) */
+  .bar { position:fixed; left:0; right:0; top:0; z-index:10; height:96px; padding:28px var(--m); display:flex; align-items:center; justify-content:space-between; background:#000; }
+  .brand img { width:30px; margin-left:-1.5px; }
+  .topr { display:flex; align-items:center; gap:10px; }
+  .s12 { font-size:12px; line-height:18px; font-weight:600; }
+  .homeb { display:inline-flex; align-items:center; gap:7px; height:42px; padding:0 15.5px 0 13.5px; border-radius:999px; color:#fff;
+           background:rgba(255,255,255,.12); white-space:nowrap; transition:transform .15s; }
+  .homeb:active { transform:scale(.96); }
+  .homeb i { display:flex; } .homeb span { text-box:trim-both cap alphabetic; }
+  .seg { position:relative; display:inline-grid; grid-template-columns:1fr 1fr; background:rgba(255,255,255,.12); border-radius:999px; padding:4px; }
+  .seg .thumb { position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:999px; background:#fff; transition:transform .35s var(--ease); }
+  .seg.ko .thumb { transform:translateX(100%); }
+  .seg button { position:relative; width:52px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:999px; color:rgba(255,255,255,.7); transition:color .35s; }
+  .seg button span { text-box:trim-both cap alphabetic; }
+  .seg button.on { color:#111; }
+
+  /* bands and type */
+  /* 12/4 later (경석 "태블릿 좌우 마진 좀 만들어서 요소를 가운데쪽으로 더 몰도록"): the bands' words and pictures sit 96 px in
+     from each side (--side; was the top row's 28 px, --m, which the top row keeps, as the booth's) */
+  section { position:relative; padding:128px var(--side); }
+  section.cont { padding-top:0; }  /* the same chapter, next screen */
+  .grey { background:var(--light); color:var(--ink); }
+  .white { background:#fff; color:var(--ink); }
+  .chapter { display:flex; align-items:center; gap:12px; }
+  .chapter b { font-size:15px; line-height:20px; font-weight:600; color:var(--lime-ink); background:var(--lime); border-radius:999px; padding:4px 11px; }
+  .kicker { font-size:20px; line-height:28px; font-weight:500; color:var(--mute-d); }
+  .grey .kicker, .white .kicker { color:var(--mute); }
+  h1 { font-size:88px; line-height:96px; font-weight:600; margin-top:14px; }
+  h1, h2, h3 { text-wrap:balance; }  /* even lines, no one word left on the last (12/3, Hallmark 점검 ②) */
+  p { text-wrap:pretty; }  /* 12/9 밤: -습니다로 바꾸며 글이 길어져 "들어갑니다." 한 단어만 끝 줄에 남던 것 */
+  h2 { font-size:48px; line-height:58px; font-weight:600; margin-top:14px; max-width:1100px; }
+  h3 { font-size:24px; line-height:33px; font-weight:600; }
+  h3.sub { font-size:32px; line-height:40px; }
+  p { font-size:20px; line-height:32px; font-weight:400; color:rgba(255,255,255,.78); }
+  .grey p, .white p { color:var(--ink2); }
+  .lead { font-size:21px; line-height:33px; margin-top:20px; max-width:900px; }
+  .cap { font-size:15px; line-height:22px; margin-top:12px; color:var(--mute-d) !important; }
+  .grey .cap, .white .cap { color:var(--mute) !important; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; margin-top:80px; }
+  .photo { border-radius:28px; overflow:hidden; }
+  .photo img { width:100%; }
+  .story { display:grid; grid-template-columns:1fr 1fr; gap:56px; margin-top:28px; align-items:start; }
+  .story p { font-size:19px; line-height:31px; }
+  .story p + p { margin-top:18px; }
+
+  /* elements come in one by one as they come into view, as the booth (11/29, 경석 "작업 기록 페이지도 똑같이 하나씩"):
+     Apple's StaggeredFadeIn (apple.com/kr/macbook-pro/proled-xdr-display): 30 px up over 0.7 s, in over 0.9 s, both
+     easeInOutQuad; the 0.15 s steps between them are set by the script (reveal), in reading order. Was 28 px, 1-1.2 s,
+     an ease-out, hand-set .d1-.d3 steps of 0.08 s (those classes now do nothing) */
+  /* 11/30 (경석 "태블릿에 글자 올라오는 거 더 빨리"): .9 / .7 s -> .55 / .45 s, steps .15 -> .09 s (script), as the booth's STAGGER */
+  .rv { opacity:0; transform:translateY(30px);
+        transition:opacity .55s cubic-bezier(.455,.03,.515,.955), transform .45s cubic-bezier(.455,.03,.515,.955); }
+  .rv.in { opacity:1; transform:none; }
+
+  /* a band held on screen while its row slides sideways with the page's scroll (height set by the script) */
+  .hscroll { padding:0; }
+  .hscroll .stick { position:sticky; top:0; height:100vh; overflow:hidden; display:flex; flex-direction:column; justify-content:center; padding:96px var(--side) 24px; }
+  .track { position:relative; display:flex; gap:14px; margin-top:36px; will-change:transform; }
+  .track > * { flex:none; }
+
+  /* hero */
+  .hero { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding-top:120px; padding-bottom:56px; }
+  .hero .lead { margin-left:auto; margin-right:auto; max-width:860px; }
+  .hero .meta { font-size:16px; line-height:24px; color:var(--mute-d); margin-top:20px; }
+  .hero .spin { height:44vh; height:44dvh; aspect-ratio:1; margin-top:24px; object-fit:contain; pointer-events:none; scale:1.15; }
+  /* 36vh → 44dvh (11/30, 머리말 · 둘째 문장을 뺀 만큼) + scale 1.15: 영상 둘레가 투명이라 자리는 그대로 두고 유닛만 커짐
+     (scale은 transform과 따로라 나타나기 .rv 움직임과 안 부딪힘) */
+  /* the scroll hint (11/29, 경석 "아래로 스크롤하라는 깜빡이는 가이드를 중앙 하단에, 처음에만"): bottom centre, blinking,
+     gone once the visitor has scrolled. The outer fades out, the inner blinks (opacity and a small move only) */
+  .scrollhint { position:fixed; left:50%; bottom:18px; z-index:9; transform:translateX(-50%); pointer-events:none;
+                transition:opacity .5s; }
+  .scrollhint.gone { opacity:0; }
+  .scrollhint .in { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:15px; line-height:20px; font-weight:500;
+                    color:rgba(255,255,255,.8); animation:hintblink 1.6s ease-in-out infinite; }
+  .scrollhint.gone .in { animation:none; }
+  .scrollhint svg { display:block; }
+  @keyframes hintblink { 0%, 100% { opacity:.3; transform:translateY(0); } 50% { opacity:1; transform:translateY(4px); } }
+
+  /* 01 the problem in two columns, then U-BUS */
+  .two.top { align-items:start; margin-top:40px; }
+  .ubus { grid-template-columns:1fr 1.1fr; margin-top:0; }
+  .ubus .shots { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .ubus .photo { background:#fff; height:min(620px, calc(100vh - 300px)); }
+  .ubus .photo img { width:100%; height:100%; object-fit:contain; padding:16px; }
+  .ubus p + p { margin-top:16px; }
+  .ubus h3.sub { margin-bottom:16px; }
+
+  /* 02 numbers */
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; margin-top:56px; }
+  /* 12/3 (경석 "리서치 밑에 흰색 박스들 테두리 좀"): each number in a white box with the page's box line (light rule below);
+     the number 56 -> 48 px so "7 bus users" fits inside the box at 1333 px */
+  .stat { border-radius:28px; padding:26px 24px 28px; }
+  .stat .n { font-size:48px; line-height:56px; font-weight:600; color:var(--lime); white-space:nowrap; }
+  .stat p { font-size:17px; line-height:26px; color:var(--mute-d); margin-top:10px; }
+  .quote { font-size:36px; line-height:48px; font-weight:600; color:#fff !important; margin-top:36px; }
+  .quote em { font-style:normal; color:var(--lime); }
+
+  /* 03 findings -> features: one row each */
+  .pairs { margin-top:44px; display:flex; flex-direction:column; gap:12px; }
+  .pair { display:grid; grid-template-columns:1fr 40px 1fr; align-items:center; gap:24px; background:#fff; border-radius:24px; padding:22px 32px; }
+  .pair .f { font-size:22px; line-height:31px; font-weight:400; color:var(--mute); }
+  .pair .f small { display:block; font-size:15px; line-height:22px; margin-top:4px; }
+  .pair .arrow { font-size:24px; color:var(--ink); }
+  .pair .d { font-size:26px; line-height:35px; font-weight:600; color:var(--ink); }
+  .pair .d small { display:block; font-size:15px; line-height:22px; font-weight:400; color:var(--mute); margin-top:4px; }  /* 11/27 "제때 다시 불러요 좀 더 풀어서" */
+
+  /* 06 the system (12/3, 경석 "어떤 데이터를 어떻게 활용하는지가 더 중요, 실시간 버스 위치 · 신호등 같은 걸 카메라가 볼 거 아니야,
+     컨셉보드에 다 담지 못했으니 이 정보가 어떻게 왔다 갔다 하는지"): two screens. (A third, 12:21 step by step, was moved
+     to 07 and then taken off the same day: 경석 "한 순간 정보가 오가는 길 없애, 굳이 필요 없는 것 같아".) 1 the board's system diagram (as the stage
+     page's, Unit for Product), still, 2 where each piece of data comes from and what
+     it is for. Before: five boxes (App, Along AI, Unit, Live Buses, the bus user) */
+  .sysmap { display:block; width:100%; height:min(560px, calc(100vh - 330px)); margin-top:28px; overflow:visible; }
+  .sysmap .panel { fill:#fff; }
+  .sysmap .tag rect { fill:var(--light); stroke:#D1D6DB; stroke-width:1.5; }
+  .sysmap .tag text { font-size:24px; font-weight:500; fill:var(--mute); }
+  .sysmap .nd { fill:#2B323C; } .sysmap .nd.ai { fill:var(--lime); }
+  .sysmap .nm { font-size:38px; font-weight:600; fill:var(--ink); }
+  .sysmap .al { font-size:27px; font-weight:500; fill:#4E5968; }
+  .sysmap path.ar { fill:none; stroke:var(--ink); stroke-width:2.5; }
+  .sysmap path.ar.dash { stroke-dasharray:9 8; }
+  .feeds { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:28px; align-items:start; }
+  .feed { background:#fff; border-radius:28px; padding:26px 26px 10px; }
+  .feed .fh { display:flex; align-items:center; gap:14px; margin-bottom:8px; }
+  .feed .fh h3 { font-size:22px; line-height:28px; }
+  .feed .fh .k { display:block; font-size:14px; line-height:20px; font-weight:500; color:var(--mute); }
+  .dot { flex:none; width:44px; height:44px; border-radius:50%; background:#2B323C; display:grid; place-items:center; }
+  .dot img { width:26px; height:26px; }
+  .dot.ai { background:var(--lime); }
+  .feed .it { padding:14px 0; border-top:1px solid var(--line); }
+  .feed .it b { display:flex; align-items:center; gap:8px; font-size:17px; line-height:22px; font-weight:600; color:var(--ink); }
+  .feed .it b i { font-style:normal; font-size:12px; line-height:16px; font-weight:500; color:var(--mute); background:var(--light); border-radius:999px; padding:2px 8px; }
+  .feed .it > span { display:block; font-size:15px; line-height:22px; color:var(--mute); margin-top:3px; }
+  .back { display:grid; grid-template-columns:auto 1fr 1fr 1fr; gap:14px 28px; align-items:start; margin-top:14px; background:#fff; border-radius:28px; padding:22px 26px; }
+  .back > h3 { font-size:17px; line-height:22px; }
+  .back b { display:block; font-size:15px; line-height:22px; font-weight:600; color:var(--ink); }
+  .back > div > span { display:block; font-size:15px; line-height:22px; color:var(--mute); }
+
+  /* 04 the explode: a tall band, the picture held in place while it plays */
+  /* 11/29 (경석 "분해 장면도 스크롤 위치대로"): one screen tall, not held, like the hook; the parts follow how far the band has
+     come up the screen (script). Was 500vh with the picture held (11/27 380 -> 500vh for a long hold on the names) */
+  .explode { height:auto; padding:0; }
+  .explode .stick { position:relative; top:0; height:100vh; overflow:hidden; }
+  .explode canvas { position:absolute; left:50%; top:57%; width:min(100vw, 100vh); aspect-ratio:4 / 3; transform:translate(-50%, -50%); }
+  /* 11/30: the chapter's words on top of the band, the picture in the height left under them (4:3, as large as fits), room
+     at the bottom for the microphone's name and the one-line caption */
+  .explode .stick { display:flex; flex-direction:column; padding:96px var(--side) 0; }
+  .xhead h2 { margin-top:10px; } .xhead .lead { margin-top:12px; }
+  .xstage { position:relative; flex:1; min-height:0; margin:8px 0 92px; container-type:size; }
+  .xstage canvas { top:50%; width:min(100cqw, calc(100cqh * 749 / 770)); aspect-ratio:749 / 770; }  /* the frames' empty rim cut off (XCROP) */
+  /* 11/30 night (경석 "설명글은 한쪽으로 몰고 제품은 키워서 오른쪽에, 마이크처럼 제품이랑 너무 붙이지도 너무 떨어뜨리지도 말고" -> "제목은 위,
+     이름 넷은 왼쪽"): the picture on the right of the band, taller (no room kept under it for the microphone's name: 92 -> 12 px);
+     the four names in one column on its left, right-aligned, XGAP from the picture, each level with its part as far as they fit;
+     the caption at the foot of that column (placeCalls) */
+  /* the same night again (경석 "분해되는 제품을 다시 중앙으로, 왜 이렇게 짜치냐, 애플 스타일로, 그 웹사이트 배치 참고"; apple.com/kr/airpods-pro):
+     the picture back in the middle, as large as the band allows; the names in Apple's callout type (17 px semibold name, 14 px grey
+     line) two either side, each level with its part, so every line is one short level stroke to a small dot; the caption small and
+     centred under the picture (placeCalls) */
+  .xstage { margin:10px 0 40px; }
+  /* 11/30 (경석 "붙기 시작 더 늦추기, 붙는 시간 더 천천히, 한 화면에"): the band holds on screen for 70vh more of scroll (sticky); the
+     parts still follow the scroll position all the way, as since 11/29 (nothing plays by itself) */
+  /* (11/30 the band held 70vh more for a while; 경석 "스크롤은 계속 되면서 애니메이션이 작동하는 거임, 멈추는 게 아니고" -> not held) */
+  .call { position:absolute; width:260px; opacity:0; transform:translateY(10px); transition:opacity .3s ease, transform .3s ease; }
+  .call.on { opacity:1; transform:none; transition:opacity .45s ease, transform .55s var(--ease); }  /* 11/30 night: no .62 s wait (경석 "좀 더 빨리") */
+  .call.c { text-align:center; width:420px; }  /* 11/30: the microphone's line on one line, clear of the caption under it */
+  /* guide lines (11/26 night, 경석 "부품 이름은 선으로, 그 선도 애니메이션처럼"): dot on the part, then the line out to the name */
+  .lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .lines path { fill:none; stroke:rgba(255,255,255,.6); stroke-width:1.2; stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .25s ease; }
+  .lines circle { fill:#fff; opacity:0; transform-box:fill-box; transform-origin:center; transform:scale(.2); transition:opacity .2s ease, transform .2s ease; }
+  .lines circle.halo { fill:none; stroke:rgba(255,255,255,.45); stroke-width:1.2; }
+  .lines g.on circle { opacity:1; transform:none; transition:opacity .3s ease, transform .5s var(--ease); }
+  .lines g.on path { stroke-dashoffset:0; transition:stroke-dashoffset .4s cubic-bezier(.4,0,.2,1); }
+  .call b { display:block; font-size:17px; line-height:22px; font-weight:600; }
+  .call span { display:block; font-size:14px; line-height:20px; color:var(--mute-d); margin-top:3px; }
+  .call, .call.c { width:290px; } .call.l { text-align:right; } .call.r { text-align:left; }  /* left and top set by the script */
+  .explode .end { position:absolute; white-space:nowrap; text-align:center;  /* 11/30 night: centred under the picture (placeCalls) */ font-size:14px; line-height:20px; color:var(--mute-d); opacity:0; transition:opacity .45s ease; }
+  /* 04 the hook (11/27): a tall band, the picture held in place; hook M comes in with the scroll and snaps on (script) */
+  /* 11/29: one screen tall, not held (it was 260vh with the picture held while the scroll drove the hook); the hook follows
+     how far the band has come up the screen (script, drawHook / hcome) */
+  .hookx { height:auto; padding:0; }
+  .hookx .stick { position:relative; top:0; height:100vh; overflow:hidden; display:grid; grid-template-columns:1fr 1fr; gap:56px;
+                  align-items:center; padding:96px var(--side) 24px; }
+  .hookx .hstage { position:relative; height:66%; min-height:0; }  /* 11/27 경석 "더 작게": 100 -> 66 % of the column's height */
+  .hookx canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .hookx p { margin-top:12px; }
+  /* 11/30 (경석 "three hook sizes에 지금은 하나인데, 사이즈 3개를 나란히 놓고 지금처럼 붙는 인터랙션, 동시에 말고 따라락"):
+     the words on top, under them S · M · L side by side across the page (three units on one canvas, one scale), a size
+     label under each. Two columns left too little room for three */
+  .hookx.three .stick { display:flex; flex-direction:column; align-items:stretch; gap:20px; }
+  .hookx.three .htext { max-width:980px; }
+  .hookx.three .hstage { flex:1; height:auto; }
+  .hookx.three canvas { height:100%; }
+  /* (11/30 held 50vh more for a while, then not: the page keeps scrolling while the hooks come on) */
+  /* 11/30 (경석 "배치를 아랫쪽 45도로 대각선으로 + 글자랑 겹쳐도 괜찮"): the picture takes the whole screen under the top row,
+     the words sit over it */
+  /* 11/30 night (경석 "three hook size 유닛들 전반적으로 다 내려도 될 듯"): 74 px lower (top 96 -> 170), about the same size (the
+     a little smaller: bottom 16 -> -12, so the lowest hook tip still ends inside the screen) */
+  .hookx.three .hstage { position:absolute; left:0; right:0; top:170px; bottom:-12px; height:auto; }
+  /* (the same night, three units: 35 px lower still and the band 60 px taller than the screen.) Then one unit (경석 "하나만"):
+     upright in the middle under the words, the band one screen again */
+  .hookx.three .hstage { top:200px; bottom:56px; }
+  .hookx.three .htext { position:relative; z-index:1; }  /* 11/30: no S M L labels (경석 "sml 굳이 안 달아도 됨") */
+  /* 12/1 (경석): the words, the three hooks alone turning with the scroll, then hook M snapping on, centred, one under the other;
+     the band is taller than the screen and simply scrolls */
+  .hookx.duo .stick { height:auto; overflow:visible; display:flex; flex-direction:column; align-items:stretch; gap:0; padding:96px var(--side) 64px; }
+  .hookx.duo .htext { max-width:980px; position:relative; z-index:1; }
+  .hookx.duo .hstage { position:relative; height:62vh; margin-top:8px; }
+  /* 12/3: the turning hooks (.hspin) are gone; the magnet joint is its own block under the three sizes (.cont) */
+  .hookx.duo.cont .stick { padding-top:24px; }
+  /* 12/3 the three sizes as the pad's outlines (the pad's own grey 1.5 px line), one scale (1.55 px per pt), bottoms level,
+     the name under each; no plate round them (경석 "패드처럼 되어 있는 거 없애") */
+  .hrow { display:grid; grid-template-columns:repeat(3, 1fr); margin-top:48px; }
+  .hk .fig { display:flex; align-items:flex-end; justify-content:center; }
+  .hk svg { display:block; overflow:visible; }
+  .hk path { fill:none; }
+  .hk .ol { stroke:#8B95A1; stroke-width:.97; }  /* .97 pt = 1.5 px at HK 1.55 */
+  /* 12/3 (경석 "for the smaller 이런 거 필요 없어, 뭐가 56 mm인지 수치를"): the pad's 56 / 60 / 64 mm are each hook's longest
+     straight length, end to end (56.4 / 60.1 / 63.8 mm in the pad pose, the two farthest points of the hook itself, not its
+     outline). Each hook is turned (about 22 degrees counterclockwise) so that length stands straight up (경석 "이 선이 수직이게,
+     윤곽선도 살짝씩 돌려"); a vertical dimension line beside it on the open side, short extension lines to its two ends, ticks,
+     the number beside its middle. All of it there at once, nothing drawn in (경석 "한 번에 나오게") */
+  .hk .dim path { stroke:var(--ink); stroke-width:.65; }
+  .hk .dim .ex { stroke:#8B95A1; stroke-width:.5; }
+  .hk .dim text { font-size:10px; font-weight:600; fill:var(--ink); text-anchor:start; dominant-baseline:central; }
+  .hk figcaption { text-align:center; margin-top:28px; }
+  .hk figcaption b { display:block; font-size:17px; line-height:22px; font-weight:600; color:var(--ink); }
+
+  /* 05 the app */
+  .app { display:grid; grid-template-columns:1fr 1.05fr; gap:64px; align-items:center; }
+  .phones { display:flex; gap:24px; justify-content:center; }
+  .phones img { width:46%; }
+  .phones img:last-child { margin-top:64px; }
+  .rules { margin-top:36px; display:flex; flex-direction:column; gap:20px; }
+  .rule { display:grid; grid-template-columns:110px 1fr; gap:18px; align-items:start; }
+  .rule h3 { font-size:19px; line-height:30px; }
+  .rule p { font-size:18px; line-height:30px; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:50%; vertical-align:-1px; margin-right:6px; }
+
+  /* 07 one day */
+  .moment { width:380px; background:#fff; border-radius:28px; padding:26px; display:flex; flex-direction:column; }
+  .white .moment { background:var(--light); }  /* 07 sits on white since the system (grey) moved in front of it */
+  .moment .when { display:flex; gap:10px; align-items:baseline; }
+  .moment .when b { font-size:32px; line-height:38px; font-weight:600; }
+  .moment .when span { font-size:15px; font-weight:500; color:var(--mute); }
+  .moment .say { margin-top:12px; font-size:18px; line-height:27px; font-weight:500; color:var(--ink); }
+  .moment .uses { margin-top:6px; font-size:14px; color:var(--mute); }
+  .moment img { margin-top:auto; padding-top:16px; border-radius:16px; }
+
+  /* 08 the working prototype */
+  .cols { display:grid; grid-template-columns:repeat(2, 1fr); gap:56px; }
+  .cols ul { list-style:none; margin-top:16px; display:flex; flex-direction:column; gap:12px; }
+  .cols li { font-size:17px; line-height:26px; color:rgba(255,255,255,.72); padding-left:16px; position:relative; }
+  .cols li::before { content:""; position:absolute; left:0; top:10px; width:6px; height:6px; border-radius:50%; background:var(--lime); }
+  .inside { margin-top:56px; }
+  .inside ul { display:grid; grid-template-columns:1fr 1fr; column-gap:56px; }
+  /* how it works (12/4, 경석 "모든 데이터랑 알고리즘을 플로 차트로, 각각의 요소를 각각의 덩어리로" · "데이터 이름만 쓰면 돼"):
+     drawn by code/process_flow.py, one block per piece of data or algorithm, names only; dark = unit / tablet, light grey =
+     laptop server, yellow = Gemini (as 06's map); static, shown at once. Before: three boxes, unit -> laptop server -> tablet (11/27) */
+  /* 12/4 later (경석 "플로 차트 더 작게"): 80 % (1020 of 1277 px), in the middle */
+  .flowc { display:block; width:min(100%, 1020px); height:auto; margin:32px auto 0; overflow:visible; }
+  .flowc .fl { fill:none; stroke:#8B95A1; stroke-width:1.5; stroke-linejoin:round; }
+  .flowc marker path { fill:none; stroke:#8B95A1; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .flowc .fb text { font-size:14.5px; font-weight:600; text-anchor:middle; dominant-baseline:central; }
+  .flowc .hw rect { fill:#202124; } .flowc .hw text { fill:#fff; }
+  .flowc .pc rect { fill:var(--light); stroke:#D1D6DB; stroke-width:1.5; } .flowc .pc text { fill:var(--ink); }
+  .flowc .ai rect { fill:var(--lime); } .flowc .ai text { fill:var(--lime-ink); }
+  .flowc .fla { font-size:12.5px; font-weight:500; fill:var(--mute); text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+  .flowc .fk text { font-size:12.5px; font-weight:500; fill:var(--mute); dominant-baseline:central; }
+  .flowc .fk.pc rect { stroke-width:1.2; }
+
+  /* 09 gallery (11/27, 경석 "타임라인 말고 갤러리 형식으로, 아이폰 갤러리처럼 쫙, 누르면 확대 다시 누르면 줄어들고, 실제 사진들만"):
+     square thumbnails edge to edge with hairline gaps; a tap lifts the photo out to full size, a second tap puts it back */
+  /* 12/3 (경석 "작업하며 찍은 사진들을 태스크에 맞게 뭉쳐, 스케치는 스케치대로 · 제품 탐구 · 카메라 테스트 · 워킹 프로토타입,
+     연표처럼 세로로, 설명은 클릭만, 사진 크기 더 줄여도"): a vertical timeline, one row per task (groups from gallery.json, in
+     time order): when on the left, a dot on the line, the task's name and its photos as small squares; a photo's own words
+     show only when it is opened. Before: one 6-column grid of all the photos in date order (11/27) */
+  /* 12/4 (경석 "테마별로 묶기보다는 그냥 날짜별로 쫙 깔되, 같은 테마는 같은 세로줄에 오도록"): one row per date, top to
+     bottom; one column per task (gallery.json groups, in time order, names on top); every photo and
+     every model render (code/process_models.py: each version in one grey, one scale) sits in its date's row and its task's
+     column. The two model tasks have four columns (many versions a day), the rest one. Before: one row per task (12/3) */
+  /* 12/4 later (경석 "가로 선 없애고, 사진들 크기 더 줄이기, 좀 더 사진들이 모여 있도록"): no lines between the dates (a small
+     gap instead), 60 px squares (were about 85, stretched to the page's width), the grid only as wide as it needs; a
+     one-column task is as wide as its name */
+  /* 12/4 later (경석 "타임라인도 중앙으로 더 몰아줘"): the grid in the middle of the page */
+  /* 12/6 (경석 "바뀌어 온 과정이랑 제목 좌정렬로, 타임라인에 사진들 크기도 줄여서 더 짧은 높이로"): the tag and title back
+     on the left like every other chapter (they were centred over the table on 12/4); squares 60 -> 40 px, the gaps and the
+     day labels smaller, the product model gets six columns (10/29's ten versions in two rows, were three). The table stays
+     in the middle */
+  /* 12/8 (경석 "타임라인에 사진 타입 상관없이 그냥 다 사진 넣고, 위에 구분하는 텍스트도 삭제, 날짜 나오는 거 좌측 정렬"):
+     one row per date, every picture of that day side by side whatever its task (the tasks only set the order), no task
+     names on top, the dates and the whole table on the left under the title. Before: one column per task (12/4) */
+  /* 12/8 later (경석 "타임라인을 가로 슬라이드형으로 바꿔주고 좀 더 애플스럽게"): an Apple-style horizontal gallery. The track
+     starts at the title's left edge and runs off the right edge of the screen (full bleed), a finger swipes it and it snaps
+     to a day; each day = its date, a dot on one thin line through the whole timeline, and its pictures as rounded squares in
+     two rows (a day with one picture gets one big square); the grey round arrows under it, on the right, page it (laptop) */
+  .tlw { margin:40px calc(-1 * var(--side)) 0; }
+  .tl { display:flex; align-items:flex-start; gap:56px; overflow-x:auto; overflow-y:hidden; padding:0 var(--side) 6px;
+        scroll-snap-type:x mandatory; scroll-padding-inline:var(--side); overscroll-behavior-x:contain; scrollbar-width:none; }
+  .tl::-webkit-scrollbar { display:none; }
+  .tl .day { flex:none; position:relative; scroll-snap-align:start; }
+  .tl .dt { font-size:17px; line-height:22px; font-weight:600; color:var(--ink); white-space:nowrap; }
+  .tl .ax { display:block; position:relative; height:9px; margin:12px 0 18px; }
+  .tl .ax::before { content:""; position:absolute; left:0; right:-56px; top:4px; height:1px; background:#D1D6DB; }   /* the line, on to the next day */
+  .tl .day:last-child .ax::before { right:0; }
+  .tl .ax::after { content:""; position:absolute; left:0; top:0; width:9px; height:9px; border-radius:50%; background:var(--ink); }
+  .tl .dg { display:grid; grid-auto-flow:column; grid-template-rows:repeat(2, 136px); grid-auto-columns:136px; gap:8px; }
+  .tl .day.one .dg { grid-template-rows:280px; grid-auto-columns:280px; }
+  .tl button { display:block; width:100%; height:100%; overflow:hidden; padding:0; background:#E5E8EB; border-radius:16px; }
+  .tl button img { display:block; width:100%; height:100%; object-fit:cover; transition:opacity .2s; }
+  .tl button.lifted img { opacity:0; }
+  /* a model render: its grey square, its version in the corner */
+  .tl button.mdl { position:relative; background:#F2F4F6; }
+  .tl button.mdl img { object-fit:contain; padding:8px; }
+  .tl button.mdl b { position:absolute; left:12px; bottom:9px; font-size:12px; line-height:16px; font-weight:600; color:var(--mute); }
+  .tlnav { display:flex; justify-content:flex-end; gap:14px; padding:22px var(--side) 0; }
+  .tlnav button { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; background:rgba(210,210,215,.64); color:var(--ink);
+                  transition:opacity .3s var(--ease), background .2s; }
+  .tlnav button:disabled { opacity:.36; cursor:default; }
+  .tlnav svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .zoom { position:fixed; inset:0; z-index:30; visibility:hidden; touch-action:none; }
+  .zoom.open, .zoom.closing { visibility:visible; }
+  .zoom .bg { position:absolute; inset:0; background:#000; opacity:0; transition:opacity .4s ease; }
+  .zoom.open .bg { opacity:.94; }
+  .zoom .ph { position:absolute; transform-origin:0 0; will-change:transform; }
+  .zoom .ph img { width:100%; height:100%; }
+  .zoom .zc { position:absolute; left:0; right:0; bottom:26px; text-align:center; font-size:15px; line-height:22px; color:rgba(255,255,255,.75);
+              opacity:0; transition:opacity .3s ease; }
+  .zoom .zc b { font-weight:600; color:#fff; margin-right:8px; }
+  .zoom.open .zc { opacity:1; transition:opacity .4s ease .3s; }
+
+  footer { padding:72px var(--side) 88px; color:var(--mute-d); font-size:15px; line-height:24px; }
+  footer b { display:block; color:#fff; font-size:24px; font-weight:600; margin-bottom:8px; }
+  footer .credit { display:block; margin-top:6px; }
+
+  /* ================= WHITE PAGE (11/29, 경석 "Along을 만든 과정도 흰색 배경으로 다 통일", with the light booth) =================
+     Everything above is the black / grey page (11/26-11/28); this block makes every band white and wins by coming last.
+     The app's rule: white ground + light grey boxes (#F2F4F6); words #191F28 / #333D4B / #6B7684; the booth's grey buttons
+     and black KR | EN. Yellow stays for the chapter tags and the AI's mark; yellow words turn dark (unreadable on white).
+     The explode frames: process/explode_mono/ (11/30, form/code/explode_frames.py: rendered on white, the inside in monochrome;
+     11/29-11/30 process/explode_light/ = the black frames turned white, now in 99_archive). To go back: delete this block, the frame path,
+     the canvas fill and the logo file name */
+  body { background:#fff; color:var(--ink); }
+  /* the top row has no band (11/30, 경석 "상단 내비게이션 바 배경 흰색 없애, 투명으로, 버튼만 떠 있는 느낌"): the page runs under it,
+     taps between the buttons reach the page, the two buttons are frosted grey glass with a soft shadow */
+  .bar { background:transparent; pointer-events:none; }
+  .bar > * { pointer-events:auto; }
+  .bar .brand { transition:opacity .3s var(--ease); }
+  .bar.scrolled .brand { opacity:0; pointer-events:none; }  /* only the buttons float once the page moves; the logo is back at the top */
+  .homeb, .seg { -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4); box-shadow:0 4px 18px rgba(0,0,0,.08); }
+  .homeb { color:var(--ink); background:rgba(229,232,235,.82); }
+  /* the two buttons step away while the page is scrolled down and come back on the first scroll up, or at the top (12/3, Hallmark 점검 ①:
+     floating, they sat on the words under them: 02's "2 of 7", 06 What Goes Back's third column, 08's phone screen) */
+  .topr { transition:opacity .3s var(--ease), transform .3s var(--ease); }
+  .bar.hid .topr { opacity:0; transform:translateY(-12px); pointer-events:none; }
+  .seg { background:rgba(229,232,235,.82); }
+  .seg .thumb { background:var(--ink); }
+  .seg button { color:#6B7684; } .seg button.on { color:#fff; }
+  .grey, .white { background:#fff; }
+  .kicker, .grey .kicker, .white .kicker { color:var(--mute); }
+  p, .grey p, .white p { color:var(--ink2); }
+  .cap, .grey .cap, .white .cap { color:var(--mute) !important; }
+  .hero .meta { color:var(--mute); }
+  .scrollhint .in { color:rgba(25,31,40,.7); }
+  .ubus .photo { background:var(--light); }
+  .stat { background:#fff; outline:1.5px solid #D1D6DB; outline-offset:-1.5px; }
+  .stat .n { color:var(--ink); }
+  .stat p { color:var(--mute); }
+  .quote { color:var(--ink) !important; }
+  .quote em { color:inherit; box-shadow:inset 0 -.34em 0 var(--lime); }   /* a yellow highlighter under the words */
+  .pair, .node, .white .node, .moment, .white .moment { background:var(--light); }
+  /* every box on the white page gets a line round it (11/29, 경석 "흰색 박스는 다 외곽선"), the same as the booth's Use It Freely
+     card: 1.5 px #D1D6DB, drawn inside (outline: over the pictures in the box, no layout change). Not the black AI box */
+  .pair, .node:not(.ai), .moment, .ubus .photo { outline:1.5px solid #D1D6DB; outline-offset:-1.5px; }
+  .lines path { stroke:#B0B8C1; stroke-width:1; }   /* 11/30 night: a hairline (was .5 black, 1.2 px) */
+  .lines circle { fill:var(--ink); }
+  .lines circle.halo { fill:#fff; stroke:rgba(25,31,40,.22); }   /* a white ring round the dot, so it reads on the parts */
+  .call span, .explode .end { color:var(--mute); }
+  .cols li { color:var(--ink2); }
+  .cols li::before { background:var(--ink); }
+  .zoom .bg { background:#fff; }
+  .zoom .zc { color:var(--ink2); } .zoom .zc b { color:var(--ink); }
+  /* 12/3 the new boxes as the others on the white page: light grey with the line round them */
+  .feed, .back { background:var(--light); outline:1.5px solid #D1D6DB; outline-offset:-1.5px; }
+  .feed .it { border-top-color:rgba(0,0,0,.08); }
+  .feed .it b i { background:#fff; }
+  .sysmap .panel { fill:var(--light); stroke:#D1D6DB; stroke-width:1.5; }
+  .sysmap .tag rect { fill:#fff; }
+  footer { color:var(--mute); }
+  footer b { color:var(--ink); }
+  /* the end (12/4): stage.html's Close slide at the page's own sizes; the QR codes are web/stage/qr_*.svg */
+  .endc { padding-top:96px; padding-bottom:40px; }
+  .endg { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); gap:72px; align-items:center; }
+  .endp { aspect-ratio:8 / 9; }
+  .endp img { width:100%; height:100%; object-fit:cover; }
+  .endt h2 { margin-top:0; font-size:40px; line-height:50px; }
+  .endt h2 .l1 { color:var(--mute); }
+  .endlogo { width:132px; margin-top:32px; }
+  .contact { display:flex; align-items:flex-start; gap:24px; margin-top:48px; }
+  .contact .qr { margin:0; text-align:center; }
+  .contact .qr img { width:112px; height:112px; padding:12px; border-radius:14px; background:#fff; outline:1.5px solid #D1D6DB; outline-offset:-1.5px; }
+  .contact .qr figcaption { margin-top:8px; font-size:13px; line-height:18px; font-weight:500; color:var(--mute); }
+  .contact .who { padding-top:4px; }
+  .contact .who b { display:block; font-size:20px; line-height:28px; font-weight:600; color:var(--ink); }
+  .contact .who > span { display:block; font-size:15px; line-height:23px; color:var(--mute); }
+  footer { padding-top:24px; }
+  /* ================= end of WHITE PAGE ================= */
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="brand"><img src="../brand/along_logo_mark_yellow.svg" alt="Along" draggable="false"></div>  <!-- the dark mark on the white page (11/29); a black, l yellow (12/4 경석 "검은색/노란색 같이") -->
+  <div class="topr">
+    <button class="homeb s12" onclick="goBack()"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></i>
+      <span><span lang="en">Start over</span><span lang="ko">처음으로</span></span></button>
+    <div class="seg s12" id="seg"><span class="thumb"></span><button data-l="en"><span>EN</span></button><button data-l="ko"><span>KR</span></button></div>
+  </div>
+</div>
+
+<div class="scrollhint gone" id="scrollhint" aria-hidden="true"><div class="in">
+  <span><span lang="en">Scroll down</span><span lang="ko">아래로 내려 보세요</span></span>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+</div></div>
+
+<!-- hero -->
+<section class="hero">
+  <!-- 11/30 Hallmark 점검: 위 머리말 "The Making of Along / Along 작업 기록" 뺌 (제목과 같은 말), 문단은 첫 문장만
+       (뺀 문장: "This page follows the project from September to the show: the research, how the system works, the product,
+       the working prototype and how it changed." / "9월부터 전시까지 조사, 시스템이 움직이는 방식, 제품, 작동 프로토타입,
+       그리고 바뀌어 온 과정을 정리했어요."), 이름 줄 가운뎃점 → 줄바꿈, 그만큼 스핀 유닛을 키움 -->
+  <h1 class="rv d1"><span lang="en">How Along Was Made</span><span lang="ko">Along을 만든 과정</span></h1>
+  <p class="lead rv d2"><span lang="en">Along is a screenless unit worn on the ear, with an app and an AI behind it, for people in Ulsan who ride the bus to several places a day.</span>
+    <span lang="ko">Along은 울산에서 버스로 하루 여러 곳을 다니는 사람을 위한, 귀에 거는 화면 없는 유닛과 그 뒤의 앱과 AI입니다.</span></p>
+  <div class="meta rv d2"><span lang="en">Kyeongseok Lee<br>Product Service System Design, Fall 2026</span><span lang="ko">이경석<br>제품 서비스 시스템 디자인, 2026 2학기</span></div>
+  <!-- the unit turning, one even turn in 8 s on a transparent background, looped (11/26 night, 경석 "스핀 영상 무한 반복, 배경 투명으로";
+       05_graduation-show/video/code/record_light.py --process-spin, WebM VP9 with alpha) -->
+  <video class="spin rv d3" id="spin" src="process/unit_spin.webm" poster="process/unit_front34.webp" autoplay muted loop playsinline disablepictureinpicture></video>
+</section>
+
+<!-- 01 start: the problem, then U-BUS (11/27, 경석 "길게, 유버스 프로젝트를 그대로"; facts from the KSDS 2026 U-BUS paper) -->
+<section class="grey"><div>
+  <div class="chapter rv"><b>01</b><span class="kicker"><span lang="en">Where It Started</span><span lang="ko">시작</span></span></div>
+  <h2 class="rv d1"><span lang="en">A Bus Problem in Ulsan</span><span lang="ko">울산의 버스 문제</span></h2>
+  <div class="two top">
+    <p class="rv d2"><span lang="en">In Seoul, missing a bus costs a few minutes: the next one, another route or the subway is close by. Ulsan has no subway, so the city moves by bus. Of the 201 routes with a published timetable, 72% run 30 minutes or more apart on weekdays, and one in three an hour or more. One route I measured ran every 79 minutes.</span>
+      <span lang="ko">서울에서는 버스 한 대를 놓쳐도 다음 차나 다른 노선, 지하철로 몇 분 안에 다시 갈 수 있습니다. 울산은 지하철이 없어서 시내 이동을 버스에 기댑니다. 시간표가 공개된 201개 노선 중 72%가 평일 낮 30분 넘게 간격이 벌어지고, 셋 중 하나는 한 시간이 넘습니다. 직접 재 본 한 노선은 79분에 한 대였습니다.</span></p>
+    <p class="rv d3"><span lang="en">Few other routes cover the same stretch, so one missed transfer often means waiting half an hour or taking a taxi. Map apps work out a route once, at the moment you search. If the bus is late or you miss it, you search again, compare stops and make a new plan yourself, and the next bus can pass while you do.</span>
+      <span lang="ko">같은 구간을 대신 갈 노선도 적어서 환승 하나를 놓치면 30분 넘게 기다리거나 택시를 타는 일이 흔합니다. 지도 앱은 검색한 순간에 경로를 한 번 계산해 줍니다. 버스가 늦거나 놓치면 다시 검색하고, 정류장을 비교하고, 새 계획을 혼자 세워야 합니다. 그사이 다음 버스가 지나가기도 합니다.</span></p>
+  </div>
+</div></section>
+<section class="grey cont"><div>
+  <div class="two ubus">
+    <div class="shots rv">
+      <div><div class="photo"><img src="process/ubus_pilot.jpg" alt=""></div>
+        <p class="cap"><span lang="en">Pilot: after a missed bus, it offers one other route.</span><span lang="ko">파일럿: 버스를 놓치면 다른 경로 하나를 제안합니다.</span></p></div>
+      <div><div class="photo"><img src="process/ubus_final.jpg" alt=""></div>
+        <p class="cap"><span lang="en">Final design: the options side by side, and you choose.</span><span lang="ko">최종 디자인: 대안을 나란히 보여 주고 직접 고릅니다.</span></p></div>
+    </div>
+    <div class="rv d1">
+      <h3 class="sub"><span lang="en">U-BUS, the Project Before Along</span><span lang="ko">Along 이전의 프로젝트, U-BUS</span></h3>
+      <p><span lang="en">The project began as U-BUS, a transit assistant on the phone that I built and tested in Ulsan; the study was shown as a poster at KSDS 2026. It used live arrivals and the city’s timetables, so it counted the wait to the actual next bus, not an average gap.</span>
+        <span lang="ko">이 프로젝트는 U-BUS에서 시작했습니다. 울산에서 직접 만들고 시험한 폰 속 교통 비서로, 연구는 KSDS 2026에서 포스터로 발표했습니다. 실시간 도착 정보와 울산 시간표를 함께 써서, 평균 배차가 아니라 실제 다음 차까지의 대기 시간을 셌습니다.</span></p>
+      <p><span lang="en">It helped at three points of a trip. Before leaving, it compared routes by time, transfers and fare. On the move, it searched again from where you were and suggested a change when you missed a bus or a route at least 5 minutes better came up. On a wait of 20 minutes or more, it suggested a nearby café you had time for.</span>
+        <span lang="ko">이동의 세 지점에서 도왔습니다. 출발 전에는 시간, 환승, 요금으로 경로를 비교하고, 이동 중에는 지금 위치에서 다시 찾아 버스를 놓쳤거나 5분 이상 나은 길이 생기면 바꾸자고 하고, 20분 넘게 기다릴 때는 다녀올 수 있는 근처 카페를 알려 주었습니다.</span></p>
+      <p><span lang="en">The first feedback in this course was to take U-BUS toward physical AI. Working out what that could be led to Along.</span>
+        <span lang="ko">이 수업에서 받은 첫 피드백은 U-BUS를 피지컬 AI 쪽으로 가져가 보라는 것이었습니다. 그 방향을 고민하다가 Along이 나왔습니다.</span></p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 02 research -->
+<section><div>
+  <div class="chapter rv"><b>02</b><span class="kicker"><span lang="en">Research</span><span lang="ko">조사</span></span></div>
+  <h2 class="rv d1"><span lang="en">Watching for the Bus Is the Burden</span><span lang="ko">버스를 지켜보는 게 부담입니다</span></h2>
+  <p class="lead rv d2"><span lang="en">Seven interviews, three ride-alongs on real trips with bus users thinking aloud, and three follow-up interviews, all in Ulsan. Shown as a poster at KSDS 2026.</span>
+    <span lang="ko">울산에서 인터뷰 7명, 실제 이동에 함께 타며 생각을 말로 하게 한 동행 조사 3번, 후속 인터뷰 3번. KSDS 2026 포스터 발표.</span></p>
+  <div class="stats">
+    <div class="stat rv"><div class="n num"><span lang="en">7 bus users</span><span lang="ko">7명</span></div><p><span lang="en">interviewed in Ulsan, 3 joined <span style="white-space:nowrap">ride-alongs</span></span><span lang="ko">울산에서 인터뷰, 그중 3명은 동행 조사</span></p></div>
+    <div class="stat rv d1"><div class="n num">41 min</div><p><span lang="en">median gap between buses, weekday daytime, 201 routes</span><span lang="ko">평일 낮 버스 간격 중앙값, 201개 노선</span></p></div>
+    <div class="stat rv d2"><div class="n num">7 of 7</div><p><span lang="en">rated transfer stress 7–9 out of 10</span><span lang="ko">환승 스트레스 10점 중 7–9점</span></p></div>
+    <div class="stat rv d3"><div class="n num">2 of 7</div><p><span lang="en">felt sure, then missed their stop</span><span lang="ko">확신했다가 내릴 곳을 놓침</span></p></div>
+  </div>
+</div></section>
+<section class="cont"><div>
+  <div class="two" style="margin-top:0">
+    <div class="rv">
+      <p><span lang="en">What bus users named was not one moment but the weight of the whole trip: watching all the time, recalculating when a plan breaks, and regretting the choice afterwards. One took a slower direct bus just to avoid a transfer.</span>
+        <span lang="ko">사람들이 말한 건 한 순간이 아니라 이동 전체의 무게였습니다. 계속 지켜보기, 계획이 깨지면 다시 계산하기, 나중에 선택을 후회하기. 한 명은 환승을 피하려고 더 느린 직행 버스를 탔습니다.</span></p>
+      <p class="quote"><span lang="en">The system watches and calculates. <em>The person decides.</em></span><span lang="ko">지켜보고 계산하는 건 시스템이, <em>결정은 사람이.</em></span></p>
+    </div>
+    <div class="rv d1"><div class="photo"><img src="process/ride-along.jpg" alt=""></div>
+      <p class="cap"><span lang="en">Ride-along: a bus user checks the map on the bus.</span><span lang="ko">동행 조사: 버스 안에서 지도를 확인하는 참여자.</span></p></div>
+  </div>
+</div></section>
+
+<!-- 03 findings -> features (11/27: the scenario times taken off, "시간 굳이 넣을 필요 없지") -->
+<section class="grey"><div>
+  <div class="chapter rv"><b>03</b><span class="kicker"><span lang="en">From Findings to Features</span><span lang="ko">발견에서 기능으로</span></span></div>
+  <h2 class="rv d1"><span lang="en">Each Finding Became One Job</span><span lang="ko">발견 하나가 할 일 하나로</span></h2>
+  <div class="pairs">
+    <div class="pair rv"><span class="f"><span lang="en">Bus users keep watching.</span><span lang="ko">계속 지켜봅니다.</span><small><span lang="en">7 of 7 rated transfer stress 7–9.</span><span lang="ko">7명 모두 환승 스트레스 7–9점.</span></small></span>
+      <span class="arrow">→</span><span class="d"><span lang="en">It watches for you.</span><span lang="ko">대신 지켜봅니다.</span></span></div>
+    <div class="pair rv"><span class="f"><span lang="en">Bus users feel sure too soon.</span><span lang="ko">너무 일찍 확신합니다.</span><small><span lang="en">2 of 7 felt sure, then missed their stop.</span><span lang="ko">7명 중 2명이 확신했다가 내릴 곳을 놓쳤습니다.</span></small></span>
+      <span class="arrow">→</span><span class="d"><span lang="en">It tells you where to get off.</span><span lang="ko">내릴 곳을 알려 줍니다.</span></span></div>
+    <div class="pair rv"><span class="f"><span lang="en">Bus users want to choose.</span><span lang="ko">직접 고르고 싶어 합니다.</span><small><span lang="en">One wanted two to four options.</span><span lang="ko">한 명은 선택지 2–4개를 원했습니다.</span></small></span>
+      <span class="arrow">→</span><span class="d"><span lang="en">It lets you choose.</span><span lang="ko">고르게 해 줍니다.</span></span></div>
+    <div class="pair rv"><span class="f"><span lang="en">Bus users rest when the gap is long.</span><span lang="ko">간격이 길면 쉽니다.</span><small><span lang="en">One spent 20–30 minutes of a wait on a meal.</span><span lang="ko">한 명은 기다리는 20–30분에 밥을 먹었습니다.</span></small></span>
+      <span class="arrow">→</span><span class="d"><span lang="en">It calls you back in time.</span><span lang="ko">제때 다시 부릅니다.</span><small><span lang="en">It works out how long you can stay, the time to the next bus minus the walk back, and calls you when it is time to leave.</span><span lang="ko">다음 버스까지 남은 시간에서 돌아가는 걸음을 빼 얼마나 쉬어도 되는지 알려 주고, 나갈 때가 되면 부릅니다.</span></small></span></div>
+  </div>
+</div></section>
+
+<!-- 04 the unit: words and the explode on one screen (11/30, 경석 "4번도 텍스트랑 분해도랑 다 한 화면에 들어오도록 간격 더 줄여";
+     before, the words were their own band above the explode's full-screen band) -->
+<section class="explode" id="explode">
+  <div class="stick">
+  <div class="xhead">
+  <div class="chapter rv"><b>04</b><span class="kicker"><span lang="en">The Unit</span><span lang="ko">유닛</span></span></div>
+  <h2 class="rv d1"><span lang="en">In Front of the Ear, Ear Left Open</span><span lang="ko">귀 앞에, 귀는 열어 둔 채</span></h2>
+  <p class="lead rv d2"><span lang="en">It is worn on the right ear. The camera faces forward and turns with your head, so turning your head is how you search. The ear stays open, so you still hear the bus, the card reader and the announcements. It speaks one short sentence, only when something changes. With sound on one ear it can’t point left or right, so it gives directions in words.</span>
+    <span lang="ko">오른쪽 귀에 겁니다. 카메라는 앞을 보고 고개와 함께 돌아서, 고개를 돌리는 게 곧 찾는 방법입니다. 귀가 열려 있어서 버스, 단말기, 안내방송이 그대로 들립니다. 무언가 바뀔 때만 짧은 한 문장으로 말합니다. 한쪽 귀라 소리로 왼쪽이나 오른쪽을 가리킬 수 없어서 방향은 말로 알려 줍니다.</span></p>
+  </div>
+  <div class="xstage">
+    <canvas id="xcv"></canvas>
+  </div>
+    <svg class="lines" id="xlines"></svg>
+    <div class="call l" data-x="250" data-y="400" data-at="left"><b><span lang="en">Touch Plate</span><span lang="ko">터치 판</span></b><span><span lang="en">Tap for yes, hold for no.</span><span lang="ko">탭은 예, 길게 누르면 아니오.</span></span></div>
+    <div class="call r" data-x="740" data-y="255" data-at="right"><b><span lang="en">Camera</span><span lang="ko">카메라</span></b><span><span lang="en">Looks where you look.</span><span lang="ko">내가 보는 쪽을 봅니다.</span></span></div>
+    <div class="call l" data-x="572" data-y="495" data-at="left"><b><span lang="en">Microphone</span><span lang="ko">마이크</span></b><span><span lang="en">Hears the bus and the stop announcements.</span><span lang="ko">버스와 정류장 안내방송을 듣습니다.</span></span></div>
+    <div class="call r" data-x="860" data-y="545" data-at="right"><b><span lang="en">Bone Conduction</span><span lang="ko">골전도</span></b><span><span lang="en">Speaks on the skin side. Your ear stays open.</span><span lang="ko">피부 쪽으로 말합니다. 귀는 열린 채로.</span></span></div>
+    <div class="end" id="xend"><span lang="en">Inside: camera, board, battery, bone-conduction driver, touch plate.</span><span lang="ko">안: 카메라, 보드, 배터리, 골전도 진동자, 터치 판.</span></div>
+  </div>
+</section>
+<!-- 04 the hook (11/27, 경석 "작업 기록 페이지 고리 세 가지에, 밑으로 슬라이드하면 딱 붙는 인터랙션", "고리 M만"): held on screen
+     while the page scrolls; hook M comes in along the magnet joint and the magnet snaps it on (frames: process/hooks/, made by
+     05_graduation-show/video/code/record_light.py --process-hooks; before, a still photo, now 99_archive/v3_along/process-hook-photo_1127/) -->
+<!-- 12/1 (경석 "후크 3개만 회전하는 애플스러운 애니메이션, 스크롤 따라 반응", "그 밑에 자석 붙는 걸 중앙 정렬로"): the words, then hooks S, M, L
+     alone turning with the scroll (process/hookspin/, record_light.py --process-hookspin), then hook M snapping onto the body, centred -->
+<!-- 12/3 (경석 "도는 거 그냥 없애고 우리 패드에 썼던 그 윤곽선, 애플처럼 그 밑에 S가 뭔지 M이 뭔지 L이 뭔지 다 넣고",
+     "자석으로 착 묶는 거는 따로 제목을 달아"): the three hooks as the outline pad's outlines (Figma 전시 계획 758:3, paths from
+     form/code/outline_pad_v2.py, one scale, drawn in as they come into view), a name and a line under each; the magnet joint
+     is its own block under it. The turning hooks (12/1) are gone from this page; their frames are in 99_archive/v3_along/stage-hookspin_1203/ -->
+<section class="grey hooks3" id="hooks3"><div>
+  <h3 class="sub rv"><span lang="en">Three Ear Hook Sizes</span><span lang="ko">고리 세 가지</span></h3>
+  <p class="rv" style="margin-top:12px; max-width:980px"><span lang="en">Size M fits the average ear length, about 65 mm across 631 Korean adults. S is 7 % smaller, L 7 % larger.</span>
+    <span lang="ko">M은 평균 귀 길이에 맞춥니다. 한국 성인 631명 기준 약 65 mm. S는 7 % 작고, L은 7 % 큽니다.</span></p>
+  <div class="hrow rv" id="hrow">
+    <figure class="hk" data-size="S" style="--k:0"><div class="fig" style="height:294px"><svg width="195.8" height="261.0" viewBox="0 0 126.3 168.4"><path class="ol" pathLength="1" d="M 36.4 6.6 L 41.4 4.6 L 47.4 2.4 L 56.5 0.5 L 61.9 0.0 L 65.0 0.7 L 67.4 2.4 L 69.1 4.7 L 69.6 6.8 L 69.4 16.3 L 69.5 19.8 L 69.0 25.6 L 68.6 27.3 L 67.9 28.8 L 66.9 30.0 L 65.8 31.0 L 64.2 31.8 L 62.2 32.3 L 52.6 32.6 L 47.6 31.4 L 44.9 31.6 L 43.0 32.1 L 41.2 33.2 L 37.0 36.6 L 34.7 39.0 L 32.4 42.1 L 29.9 46.5 L 28.3 50.3 L 27.2 54.0 L 26.4 57.4 L 25.9 61.6 L 25.6 66.0 L 26.0 74.6 L 26.8 79.5 L 28.7 87.9 L 30.2 93.1 L 31.0 95.3 L 35.2 105.2 L 38.4 111.1 L 42.2 117.2 L 46.1 122.5 L 51.1 128.3 L 56.2 133.1 L 61.1 136.6 L 63.1 137.4 L 67.1 138.3 L 69.9 139.0 L 73.8 140.9 L 75.5 142.3 L 77.1 144.2 L 78.9 147.1 L 79.7 150.3 L 79.9 153.0 L 79.3 157.0 L 78.1 160.1 L 75.9 163.4 L 73.7 165.5 L 70.5 167.3 L 67.2 168.3 L 63.6 168.4 L 60.7 167.7 L 58.0 166.6 L 45.3 159.8 L 39.3 155.1 L 34.8 151.0 L 30.4 146.4 L 25.2 140.0 L 20.3 132.7 L 17.2 127.4 L 12.5 117.8 L 7.9 106.7 L 5.1 98.6 L 3.4 92.6 L 1.5 83.9 L 0.8 79.3 L 0.0 71.4 L 0.0 65.2 L 0.5 58.2 L 1.3 52.1 L 2.4 47.4 L 4.5 40.9 L 6.2 36.7 L 9.5 30.5 L 11.7 26.9 L 14.6 23.1 L 18.0 19.2 L 21.7 15.7 L 25.0 13.0 L 30.2 9.7 L 36.4 6.6 Z"/><g class="dim"><path class="ex" pathLength="1" d="M67.8 4.2 L90.3 4.2"/><path class="ex" pathLength="1" d="M67.8 164.2 L90.3 164.2"/><path pathLength="1" d="M87.3 4.2 L87.3 164.2"/><path pathLength="1" d="M83.8 4.2 L90.8 4.2"/><path pathLength="1" d="M83.8 164.2 L90.8 164.2"/><text x="94.3" y="84.2">56 mm</text></g></svg></div><figcaption><b><span lang="en">Ear Hook S</span><span lang="ko">고리 S</span></b></figcaption></figure>
+    <figure class="hk" data-size="M" style="--k:1"><div class="fig" style="height:294px"><svg width="201.2" height="277.5" viewBox="0 0 129.8 179.0"><path class="ol" pathLength="1" d="M 41.5 5.8 L 49.3 2.9 L 54.3 1.7 L 60.4 0.6 L 66.3 0.0 L 69.1 0.6 L 71.1 1.9 L 72.6 3.7 L 73.3 5.1 L 73.8 7.0 L 73.8 13.0 L 73.6 15.2 L 73.9 19.5 L 73.7 20.8 L 72.7 26.6 L 72.3 27.9 L 71.4 29.4 L 70.0 30.8 L 68.2 31.9 L 66.0 32.4 L 56.5 32.7 L 52.7 31.5 L 51.3 31.2 L 49.6 31.2 L 47.9 31.5 L 43.7 33.4 L 39.2 36.6 L 35.6 40.6 L 32.6 44.7 L 30.7 48.1 L 28.4 53.3 L 27.3 56.9 L 26.4 61.7 L 25.7 70.6 L 26.0 78.0 L 26.7 83.6 L 28.7 93.3 L 30.8 100.3 L 34.1 108.7 L 35.4 111.4 L 38.9 118.4 L 42.4 124.0 L 46.2 129.6 L 51.7 136.3 L 55.5 140.1 L 59.5 143.6 L 62.5 145.9 L 64.5 147.2 L 66.3 147.8 L 73.7 149.8 L 77.0 151.2 L 79.4 153.2 L 81.2 155.3 L 82.1 157.0 L 83.3 160.7 L 83.5 163.9 L 83.1 167.1 L 81.9 170.2 L 79.7 173.7 L 77.0 176.3 L 73.8 178.0 L 71.2 178.8 L 67.6 179.0 L 64.1 178.2 L 61.6 177.3 L 57.6 174.9 L 52.7 172.6 L 48.7 170.3 L 43.6 166.6 L 39.0 162.7 L 34.3 158.1 L 28.5 151.4 L 24.7 145.9 L 20.0 138.6 L 15.7 130.8 L 12.8 124.4 L 8.0 112.7 L 4.9 103.4 L 2.5 94.2 L 1.1 86.8 L 0.2 78.7 L 0.0 72.0 L 0.2 65.8 L 0.5 60.8 L 1.8 53.1 L 2.9 49.1 L 4.9 42.9 L 6.7 38.7 L 10.1 32.2 L 12.2 29.0 L 16.1 23.8 L 20.5 19.1 L 25.0 15.1 L 30.4 11.3 L 37.4 7.6 L 41.5 5.8 Z"/><g class="dim"><path class="ex" pathLength="1" d="M71.3 4.3 L93.8 4.3"/><path class="ex" pathLength="1" d="M71.3 174.8 L93.8 174.8"/><path pathLength="1" d="M90.8 4.3 L90.8 174.8"/><path pathLength="1" d="M87.3 4.3 L94.3 4.3"/><path pathLength="1" d="M87.3 174.8 L94.3 174.8"/><text x="97.8" y="89.5">60 mm</text></g></svg></div><figcaption><b><span lang="en">Ear Hook M</span><span lang="ko">고리 M</span></b></figcaption></figure>
+    <figure class="hk" data-size="L" style="--k:2"><div class="fig" style="height:294px"><svg width="208.0" height="293.7" viewBox="0 0 134.2 189.5"><path class="ol" pathLength="1" d="M 40.7 7.3 L 46.6 4.8 L 52.3 2.9 L 60.1 1.0 L 63.4 0.5 L 68.6 0.0 L 70.6 0.1 L 72.1 0.6 L 74.9 2.4 L 76.3 4.2 L 77.3 6.8 L 77.5 9.3 L 77.4 16.3 L 77.6 19.8 L 77.0 22.9 L 76.5 24.4 L 74.2 28.9 L 73.5 29.9 L 71.9 31.2 L 70.3 32.1 L 68.4 32.5 L 66.4 32.7 L 60.8 32.8 L 59.3 32.6 L 55.9 31.3 L 53.4 31.0 L 49.0 32.1 L 46.2 33.4 L 43.5 35.0 L 38.5 39.3 L 35.9 42.3 L 34.1 44.8 L 31.9 48.4 L 30.4 51.4 L 28.2 57.1 L 27.0 61.1 L 26.1 66.6 L 25.6 74.0 L 25.7 76.9 L 26.3 85.3 L 26.7 87.8 L 27.8 93.9 L 30.3 103.4 L 32.4 109.5 L 36.3 118.9 L 38.8 123.6 L 43.5 131.6 L 49.4 140.2 L 54.5 146.0 L 58.0 149.5 L 62.3 153.3 L 66.0 156.1 L 68.0 157.3 L 70.4 158.3 L 75.6 159.4 L 78.8 160.4 L 81.3 161.6 L 83.6 163.6 L 85.5 165.8 L 86.4 167.4 L 87.5 171.1 L 87.8 174.3 L 87.4 177.2 L 85.9 181.4 L 84.1 184.2 L 81.3 186.7 L 78.6 188.4 L 75.6 189.3 L 72.0 189.5 L 69.7 189.1 L 68.3 188.7 L 66.0 187.7 L 59.4 184.2 L 56.7 183.0 L 51.3 179.9 L 45.7 175.8 L 39.6 170.5 L 33.8 164.2 L 29.9 159.5 L 24.8 152.1 L 19.6 143.6 L 13.6 131.5 L 8.9 120.0 L 6.4 113.3 L 3.3 102.3 L 1.4 93.2 L 0.7 88.1 L 0.1 78.1 L 0.0 74.0 L 0.7 63.3 L 1.8 56.7 L 3.0 51.4 L 4.9 45.9 L 7.3 40.3 L 10.9 33.4 L 13.3 29.7 L 16.6 25.4 L 21.9 19.7 L 26.4 15.7 L 31.1 12.4 L 35.6 9.8 L 40.7 7.3 Z"/><g class="dim"><path class="ex" pathLength="1" d="M75.7 4.2 L98.2 4.2"/><path class="ex" pathLength="1" d="M75.7 185.3 L98.2 185.3"/><path pathLength="1" d="M95.2 4.2 L95.2 185.3"/><path pathLength="1" d="M91.7 4.2 L98.7 4.2"/><path pathLength="1" d="M91.7 185.3 L98.7 185.3"/><text x="102.2" y="94.7">64 mm</text></g></svg></div><figcaption><b><span lang="en">Ear Hook L</span><span lang="ko">고리 L</span></b></figcaption></figure>
+  </div>
+</div></section>
+<!-- the magnet joint: hook M comes in with the scroll and snaps onto the body (process/hooks/M/, as since 11/30 night) -->
+<section class="grey cont hookx duo" id="hookx"><div class="stick">
+  <div class="htext"><h3 class="sub rv"><span lang="en">Magnet Joint</span><span lang="ko">자석 이음</span></h3>
+    <p class="rv d1"><span lang="en">The ear hooks swap on a magnet joint: one Ø3 × 1.5 mm magnet each side, with a key so the ear hook doesn’t turn.</span>
+      <span lang="ko">고리는 자석 이음으로 갈아 끼웁니다. 양쪽 지름 3 × 1.5 mm 자석 하나씩, 고리가 돌지 않게 턱.</span></p></div>
+  <div class="hstage"><canvas id="hcv"></canvas></div>
+</div></section>
+
+<!-- 05 the app -->
+<section class="white"><div class="app">
+  <div class="phones rv"><img src="process/app_angle_01.webp" alt=""><img src="process/app_angle_02.webp" alt=""></div>
+  <div>
+    <div class="chapter rv"><b>05</b><span class="kicker"><span lang="en">The App</span><span lang="ko">앱</span></span></div>
+    <h2 class="rv d1"><span lang="en">Plans Go In, the Day Comes Back</span><span lang="ko">일정은 넣고, 하루는 돌려받고</span></h2>
+    <p class="lead rv d2"><span lang="en">The unit speaks; the app shows the details. You add plans on the phone, and at night the day comes back as a short summary.</span>
+      <span lang="ko">말은 유닛이, 자세한 건 앱이. 일정은 폰에 넣고, 밤에는 하루가 짧은 요약으로 돌아옵니다.</span></p>
+    <div class="rules">
+      <div class="rule rv"><h3><span lang="en">Colour</span><span lang="ko">색</span></h3>
+        <p><span class="sw" style="background:var(--dark)"></span><span lang="en">Black for buses, </span><span lang="ko">버스는 검정, </span>
+           <span class="sw" style="background:var(--lime)"></span><span lang="en">yellow for my places and plans, </span><span lang="ko">내 장소와 일정은 노랑, </span>
+           <span class="sw" style="background:var(--coral)"></span><span lang="en">coral when something goes off plan.</span><span lang="ko">어긋나면 코럴.</span></p></div>
+      <div class="rule rv"><h3><span lang="en">Shapes</span><span lang="ko">도형</span></h3>
+        <p><span lang="en">Shapes count real things: two stops left is two circles. Time bars sit on a real time axis.</span><span lang="ko">도형은 실제 개수: 두 정류장 남음은 원 두 개. 시간 막대는 실제 시간 축 위에.</span></p></div>
+      <div class="rule rv"><h3><span lang="en">Screens</span><span lang="ko">화면</span></h3>
+        <p><span lang="en">Home, Plan, Route, On the Bus, Re-plan, Between Plans, Day Summary, Device.</span><span lang="ko">홈, 계획, 경로, 버스 안, 다시 맞추기, 일정 사이, 하루 요약, 기기.</span></p></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 06 the system (11/27, 경석 first "발견에서 기능으로 다음에", then "다시 앱 뒤로") -->
+<section class="grey"><div>
+  <div class="chapter rv"><b>06</b><span class="kicker"><span lang="en">The System</span><span lang="ko">시스템</span></span></div>
+  <h2 class="rv d1"><span lang="en">App and Unit Share One AI</span><span lang="ko">앱과 유닛이 AI 하나를 함께 씁니다</span></h2>
+  <p class="lead rv d2"><span lang="en">Along AI runs on a server. It takes in three kinds of data: transit data from the city, what the unit sees and hears, and the plans on your phone. What it sends back is short.</span>
+    <span lang="ko">Along AI는 서버에서 돌아갑니다. 세 가지 정보를 받습니다: 도시의 교통 데이터, 유닛이 보고 들은 것, 폰에 넣은 일정. 돌려보내는 건 짧게.</span></p>
+  <!-- the board 2 diagram (Figma 985:618) at the stage page's coordinates (stage.html .s-system), icons from web/stage/icons/;
+       nothing in it moves (12/3) -->
+  <svg class="sysmap rv" id="sysmap" viewBox="330 170 1260 845" aria-hidden="true">
+    <defs><marker id="sah" viewBox="0 0 20 20" refX="17" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M3 3 L17 10 L3 17" fill="none" stroke="#191F28" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+    <rect class="panel" x="360" y="420" width="1200" height="320" rx="40"/>
+    <g class="tag"><rect x="400" y="397" width="196" height="46" rx="23"/><text x="498" y="428" text-anchor="middle"><tspan lang="en">Along System</tspan><tspan lang="ko">Along 시스템</tspan></text></g>
+    <g id="sysar">
+      <path class="ar" d="M650 545 H870" marker-end="url(#sah)"/><path class="ar" d="M870 577 H650" marker-end="url(#sah)"/>
+      <path class="ar" d="M1050 545 H1270" marker-end="url(#sah)"/><path class="ar" d="M1270 577 H1050" marker-end="url(#sah)"/>
+      <path class="ar" d="M944 334 V466" marker-end="url(#sah)"/><path class="ar dash" d="M976 466 V334" marker-end="url(#sah)"/>
+      <path class="ar" d="M541 760 V912 H874" marker-end="url(#sah)"/><path class="ar" d="M874 848 H578 V762" marker-end="url(#sah)"/>
+      <path class="ar" d="M1046 848 H1342 V762" marker-end="url(#sah)"/><path class="ar" d="M1379 760 V912 H1046" marker-end="url(#sah)"/>
+    </g>
+    <circle class="nd" cx="560" cy="560" r="75"/><image href="stage/icons/app.svg" x="515.5" y="515.5" width="89" height="89"/>
+    <circle class="nd ai" cx="960" cy="560" r="75"/><image href="stage/icons/ai.svg" x="918" y="519.5" width="84" height="81"/>
+    <circle class="nd" cx="1360" cy="560" r="75"/><image href="stage/icons/unit.svg" x="1315.5" y="515.5" width="89" height="89"/>
+    <circle class="nd" cx="960" cy="250" r="66"/><image href="stage/icons/bus.svg" x="921.5" y="211.5" width="77" height="77"/>
+    <circle class="nd" cx="960" cy="880" r="75"/><image href="stage/icons/user.svg" x="915.5" y="835.5" width="89" height="89"/>
+    <text class="nm" x="560" y="684" text-anchor="middle"><tspan lang="en">App</tspan><tspan lang="ko">앱</tspan></text>
+    <text class="nm" x="960" y="684" text-anchor="middle">Along AI</text>
+    <text class="nm" x="1360" y="684" text-anchor="middle"><tspan lang="en">Unit</tspan><tspan lang="ko">유닛</tspan></text>
+    <text class="nm" x="1046" y="263"><tspan lang="en">Transit Data</tspan><tspan lang="ko">교통 데이터</tspan></text>
+    <text class="nm" x="960" y="1000" text-anchor="middle"><tspan lang="en">User</tspan><tspan lang="ko">사용자</tspan></text>
+    <text class="al" x="760" y="524" text-anchor="middle"><tspan lang="en">Plans</tspan><tspan lang="ko">일정</tspan></text>
+    <text class="al" x="760" y="614" text-anchor="middle"><tspan lang="en">Routes, summary</tspan><tspan lang="ko">경로, 요약</tspan></text>
+    <text class="al" x="1160" y="524" text-anchor="middle"><tspan lang="en">Alerts, choices</tspan><tspan lang="ko">알림, 선택지</tspan></text>
+    <text class="al" x="1160" y="614" text-anchor="middle"><tspan lang="en">Bus seen, stop heard</tspan><tspan lang="ko">본 버스, 들은 정류장</tspan></text>
+    <text class="al" x="924" y="406" text-anchor="end"><tspan lang="en">Location, crowding</tspan><tspan lang="ko">위치, 혼잡도</tspan></text>
+    <text class="al" x="996" y="406"><tspan lang="en">Users waiting</tspan><tspan lang="ko">기다리는 사람</tspan></text>
+    <text class="al" x="726" y="830" text-anchor="middle"><tspan lang="en">New plans</tspan><tspan lang="ko">새 일정</tspan></text>
+    <text class="al" x="708" y="946" text-anchor="middle"><tspan lang="en">Day view</tspan><tspan lang="ko">하루 보기</tspan></text>
+    <text class="al" x="1194" y="830" text-anchor="middle"><tspan lang="en">Touch</tspan><tspan lang="ko">터치</tspan></text>
+    <text class="al" x="1212" y="946" text-anchor="middle"><tspan lang="en">Voice</tspan><tspan lang="ko">목소리</tspan></text>
+  </svg>
+</div></section>
+<!-- 06 where each piece of data comes from and what it is for -->
+<section class="grey cont"><div>
+  <h3 class="sub rv"><span lang="en">Where the Data Comes From</span><span lang="ko">정보가 오는 곳</span></h3>
+  <div class="feeds">
+    <div class="feed rv"><div class="fh"><i class="dot"><img src="stage/icons/bus.svg" alt=""></i>
+        <div><h3><span lang="en">Transit Data</span><span lang="ko">교통 데이터</span></h3><span class="k"><span lang="en">From the city’s bus information</span><span lang="ko">도시의 버스 정보에서</span></span></div></div>
+      <div class="it"><b><span lang="en">Live Bus Locations</span><span lang="ko">실시간 버스 위치</span></b>
+        <span><span lang="en">How many stops away your bus is, and when to leave.</span><span lang="ko">내 버스가 몇 정류장 전인지, 언제 나서면 되는지.</span></span></div>
+      <div class="it"><b><span lang="en">Arrival Times</span><span lang="ko">도착 시각</span></b>
+        <span><span lang="en">Each time in the app says where it came from: live, estimate or timetable.</span><span lang="ko">앱의 시각마다 근거를 붙입니다: 실시간, 예상, 시간표.</span></span></div>
+      <div class="it"><b><span lang="en">Routes and Transfers</span><span lang="ko">경로와 환승</span></b>
+        <span><span lang="en">Another way when a plan breaks, within your limits.</span><span lang="ko">계획이 깨지면, 내 기준 안에서 다른 길.</span></span></div></div>
+    <div class="feed rv"><div class="fh"><i class="dot"><img src="stage/icons/unit.svg" alt=""></i>
+        <div><h3><span lang="en">The Unit</span><span lang="ko">유닛</span></h3><span class="k"><span lang="en">What it sees, hears and feels</span><span lang="ko">보고, 듣고, 느끼는 것</span></span></div></div>
+      <div class="it"><b><span lang="en">Bus Numbers</span><span lang="ko">버스 번호</span><i><span lang="en">Camera</span><span lang="ko">카메라</span></i></b>
+        <span><span lang="en">Spots your bus as it comes in, and which way to look.</span><span lang="ko">들어오는 내 버스를 찾고, 어느 쪽을 보면 되는지.</span></span></div>
+      <div class="it"><b><span lang="en">Traffic Lights</span><span lang="ko">신호등</span><i><span lang="en">Camera</span><span lang="ko">카메라</span></i></b>
+        <span><span lang="en">On the walk to the stop, a red light goes into the time you need.</span><span lang="ko">정류장까지 걷는 길, 빨간불도 걸리는 시간에 넣습니다.</span></span></div>
+      <div class="it"><b><span lang="en">Announcements</span><span lang="ko">안내방송</span><i><span lang="en">Microphone</span><span lang="ko">마이크</span></i></b>
+        <span><span lang="en">Hears the next stop, so it can tell you when to press the bell.</span><span lang="ko">다음 정류장을 듣고, 벨 누를 때를 알려 줍니다.</span></span></div>
+      <div class="it"><b><span lang="en">Yes or No</span><span lang="ko">예 또는 아니오</span><i><span lang="en">Touch Plate</span><span lang="ko">터치 판</span></i></b>
+        <span><span lang="en">Tap for yes, hold for no.</span><span lang="ko">탭은 예, 길게 누르면 아니오.</span></span></div></div>
+    <div class="feed rv"><div class="fh"><i class="dot"><img src="stage/icons/app.svg" alt=""></i>
+        <div><h3><span lang="en">The App</span><span lang="ko">앱</span></h3><span class="k"><span lang="en">What you put in, and where you are</span><span lang="ko">내가 넣은 것과 지금 있는 곳</span></span></div></div>
+      <div class="it"><b><span lang="en">Plans</span><span lang="ko">일정</span></b>
+        <span><span lang="en">Where you need to be, and by when.</span><span lang="ko">어디에 몇 시까지 가야 하는지.</span></span></div>
+      <div class="it"><b><span lang="en">Your Location</span><span lang="ko">내 위치</span></b>
+        <span><span lang="en">Where you are now, so a new route starts from here.</span><span lang="ko">지금 있는 곳. 새 길은 여기서 시작합니다.</span></span></div>
+      <div class="it"><b><span lang="en">Your Limits</span><span lang="ko">내 기준</span></b>
+        <span><span lang="en">Up to one change and a 10-minute walk, set once.</span><span lang="ko">환승 1번까지, 걷기 10분까지. 한 번 정합니다.</span></span></div></div>
+  </div>
+  <div class="back rv"><h3><span lang="en">What Goes Back</span><span lang="ko">돌려보내는 것</span></h3>
+    <div><b><span lang="en">To the Unit</span><span lang="ko">유닛에</span></b><span><span lang="en">One short sentence, only when something changes.</span><span lang="ko">무언가 바뀔 때만, 짧은 한 문장.</span></span></div>
+    <div><b><span lang="en">To the App</span><span lang="ko">앱에</span></b><span><span lang="en">Routes and choices, and the day at night.</span><span lang="ko">경로와 선택지, 밤에는 하루.</span></span></div>
+    <div><b><span lang="en">To the Transit Data</span><span lang="ko">교통 데이터에</span></b><span><span lang="en">How many users wait at each stop.</span><span lang="ko">정류장마다 기다리는 사람 수.</span></span></div>
+  </div>
+</div></section>
+
+<!-- 07 user scenario: held, the six moments slide in as the page scrolls -->
+<section class="white hscroll day"><div class="stick">
+  <div class="chapter rv"><b>07</b><span class="kicker"><span lang="en">User Scenario</span><span lang="ko">사용 시나리오</span></span></div>
+  <h2 class="rv d1"><span lang="en">One Day with Along, 9:28 to 21:05</span><span lang="ko">Along과 함께하는 하루, 9:28부터 21:05까지</span></h2>
+  <p class="rv d2" style="margin-top:12px"><span lang="en">Friday: a 10:30 design studio at UNIST, a 13:00 dentist in Samsan, an 18:00 part-time job in Seongnam-dong.</span><span lang="ko">금요일: 10:30 유니스트 디자인 스튜디오, 13:00 삼산 치과, 18:00 성남동 아르바이트.</span></p>
+  <div class="track">
+    <div class="moment"><div class="when"><b class="num">9:28</b><span><span lang="en">At home</span><span lang="ko">집</span></span></div>
+      <div class="say"><span lang="en">“Leave in 12 minutes, no rush. Bus 1115 is three stops away.”</span><span lang="ko">“12분 뒤에 나가요, 천천히 하세요. 1115가 세 정류장 전이에요.”</span></div>
+      <div class="uses"><span lang="en">Plans + live buses</span><span lang="ko">일정 + 실시간 버스</span></div><img src="process/card_0928.webp" alt=""></div>
+    <div class="moment"><div class="when"><b class="num">9:47</b><span><span lang="en">At the stop</span><span lang="ko">정류장</span></span></div>
+      <div class="say"><span lang="en">“Look a little to the right. Here comes your bus&nbsp;1115.”</span><span lang="ko">“조금 오른쪽을 보세요. 저기 1115 왔어요.”</span></div>
+      <div class="uses"><span lang="en">Camera + AI</span><span lang="ko">카메라 + AI</span></div><img src="process/card_0947.webp" alt=""></div>
+    <div class="moment"><div class="when"><b class="num">10:11</b><span><span lang="en">On the bus</span><span lang="ko">버스 안</span></span></div>
+      <div class="say"><span lang="en">“Almost there. UNIST is next, so press the bell.”</span><span lang="ko">“거의 다 왔어요. 다음은 유니스트, 벨 눌러 주세요.”</span></div>
+      <div class="uses"><span lang="en">Microphone + AI</span><span lang="ko">마이크 + AI</span></div><img src="process/card_1011.webp" alt=""></div>
+    <div class="moment"><div class="when"><b class="num">12:21</b><span><span lang="en">Missed the bus</span><span lang="ko">버스 놓침</span></span></div>
+      <div class="say"><span lang="en">“Missed bus 1115? Don’t worry, bus 60 still makes it. Take it?”</span><span lang="ko">“1115를 놓쳤네요. 걱정 마세요, 60번이면 제때 가요. 탈까요?”</span></div>
+      <div class="uses"><span lang="en">Plans + live buses</span><span lang="ko">일정 + 실시간 버스</span></div><img src="process/card_1221.webp" alt=""></div>
+    <div class="moment"><div class="when"><b class="num">16:36</b><span><span lang="en">Between plans</span><span lang="ko">일정 사이</span></span></div>
+      <div class="say"><span lang="en">“You have 46 minutes free. Grab a coffee and relax. I’ll call you at 17:15.”</span><span lang="ko">“46분 여유 있어요. 커피 한잔하며 쉬세요. 17:15에 불러 드릴게요.”</span></div>
+      <div class="uses"><span lang="en">Plans + live buses</span><span lang="ko">일정 + 실시간 버스</span></div><img src="process/card_1636.webp" alt=""></div>
+    <div class="moment"><div class="when"><b class="num">21:05</b><span><span lang="en">At night</span><span lang="ko">밤</span></span></div>
+      <div class="say"><span lang="en">The app shows how the day went.</span><span lang="ko">하루가 어땠는지 앱에서 봅니다.</span></div>
+      <div class="uses"><span lang="en">App</span><span lang="ko">앱</span></div><img src="process/card_2105.webp" alt=""></div>
+  </div>
+</div></section>
+
+<!-- 08 the working prototype: what is inside, how it connects (diagram), what happened in tests -->
+<section><div>
+  <div class="chapter rv"><b>08</b><span class="kicker"><span lang="en">The Working Prototype</span><span lang="ko">작동 프로토타입</span></span></div>
+  <h2 class="rv d1"><span lang="en">A Unit That Really Sees, Hears and Talks</span><span lang="ko">실제로 보고, 듣고, 말하는 유닛</span></h2>
+  <p class="lead rv d2"><span lang="en">Built to test the idea on real buses and real questions. The final body is a separate, finished model; this one carries the electronics.</span>
+    <span lang="ko">아이디어를 실제 버스와 실제 질문으로 시험하려고 만들었습니다. 완성된 겉모습은 따로 있고, 이 유닛에 전자 부품이 들어갑니다.</span></p>
+  <div class="cols inside" style="display:block">
+    <h3 class="rv"><span lang="en">Inside</span><span lang="ko">안에 든 것</span></h3>
+    <ul class="rv d1">
+      <li><span lang="en">XIAO ESP32-S3 Sense board, OV3660 camera, microphone, small LiPo battery, antenna, switch.</span><span lang="ko">XIAO ESP32-S3 Sense 보드, OV3660 카메라, 마이크, 작은 리튬폴리머 배터리, 안테나, 스위치.</span></li>
+      <li><span lang="en">Streams video, takes 1600 × 1200 photos and records 16 kHz audio over Wi-Fi.</span><span lang="ko">Wi-Fi로 영상, 1600 × 1200 사진, 16 kHz 녹음을 보냅니다.</span></li>
+      <li><span lang="en">A laptop server: YOLO spots buses; Gemini reads numbers and signs, hears announcements and answers questions.</span><span lang="ko">노트북 서버: YOLO가 버스를 찾고, Gemini가 번호와 표지판을 읽고 안내방송을 듣고 질문에 답합니다.</span></li>
+      <li><span lang="en">Live data from TAGO bus arrivals, the U-BUS route engine and Kakao place search. Voices: ElevenLabs in English, edge-tts in Korean.</span><span lang="ko">실시간 정보: TAGO 도착 정보, U-BUS 경로 엔진, 카카오 장소 검색. 목소리: 영어 ElevenLabs, 한국어 edge-tts.</span></li>
+    </ul>
+  </div>
+</div></section>
+<section class="cont"><div>
+  <h3 class="sub rv"><span lang="en">How It Works</span><span lang="ko">이렇게 움직입니다</span></h3>
+  <!-- flow:start (12/4: code/process_flow.py writes this) -->
+  <svg class="flowc rv" id="flowc" viewBox="0 0 1277 578" aria-hidden="true">
+  <defs><marker id="fah" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2.5 2 L10.5 6 L2.5 10"/></marker></defs>
+  <path class="fl" d="M170 92 L189 92"/>
+  <path class="fl" d="M189 64 L189 120"/>
+  <path class="fl" d="M189 64 L208 64" marker-end="url(#fah)"/>
+  <path class="fl" d="M189 120 L208 120" marker-end="url(#fah)"/>
+  <path class="fl" d="M378 64 L397 64 L397 92"/>
+  <path class="fl" d="M378 120 L397 120 L397 92"/>
+  <path class="fl" d="M397 92 L416 92" marker-end="url(#fah)"/>
+  <path class="fl" d="M620 92 L658 92" marker-end="url(#fah)"/>
+  <path class="fl" d="M748 40 L748 72" marker-end="url(#fah)"/>
+  <path class="fl" d="M170 176 L416 176" marker-end="url(#fah)"/>
+  <path class="fl" d="M620 176 L748 176 L748 112" marker-end="url(#fah)"/>
+  <path class="fl" d="M170 236 L416 236" marker-end="url(#fah)"/>
+  <path class="fl" d="M170 420 L189 420 L189 446"/>
+  <path class="fl" d="M170 472 L189 472 L189 446"/>
+  <path class="fl" d="M189 446 L416 446" marker-end="url(#fah)"/>
+  <path class="fl" d="M620 446 L639 446"/>
+  <path class="fl" d="M639 332 L639 556"/>
+  <path class="fl" d="M639 332 L658 332" marker-end="url(#fah)"/>
+  <path class="fl" d="M639 384 L658 384" marker-end="url(#fah)"/>
+  <path class="fl" d="M639 436 L658 436" marker-end="url(#fah)"/>
+  <path class="fl" d="M639 496 L658 496" marker-end="url(#fah)"/>
+  <path class="fl" d="M639 556 L658 556" marker-end="url(#fah)"/>
+  <path class="fl" d="M748 456 L748 476" marker-end="url(#fah)"/>
+  <path class="fl" d="M748 516 L748 536" marker-end="url(#fah)"/>
+  <path class="fl" d="M838 332 L857 332"/>
+  <path class="fl" d="M838 384 L857 384"/>
+  <path class="fl" d="M838 436 L857 436"/>
+  <path class="fl" d="M838 496 L857 496"/>
+  <path class="fl" d="M838 556 L857 556"/>
+  <path class="fl" d="M857 332 L857 556"/>
+  <path class="fl" d="M857 400 L876 400" marker-end="url(#fah)"/>
+  <path class="fl" d="M968 420 L968 446" marker-end="url(#fah)"/>
+  <path class="fl" d="M568 426 L568 290 L1079 290"/>
+  <path class="fl" d="M838 92 L1079 92"/>
+  <path class="fl" d="M620 236 L1079 236"/>
+  <path class="fl" d="M1060 466 L1079 466"/>
+  <path class="fl" d="M1079 92 L1079 466"/>
+  <path class="fl" d="M1079 164 L1098 164" marker-end="url(#fah)"/>
+  <path class="fl" d="M1079 378 L1098 378" marker-end="url(#fah)"/>
+  <path class="fl" d="M1187.5 398 L1187.5 430" marker-end="url(#fah)"/>
+  <path class="fl" d="M857 556 L1098 556" marker-end="url(#fah)"/>
+  <g class="fb hw"><rect x="0" y="72" width="170" height="40" rx="12"/><text x="85" y="92"><tspan lang="en">Camera Video</tspan><tspan lang="ko">카메라 영상</tspan></text></g>
+  <g class="fb hw"><rect x="0" y="156" width="170" height="40" rx="12"/><text x="85" y="176"><tspan lang="en">Announcement Audio</tspan><tspan lang="ko">안내방송 소리</tspan></text></g>
+  <g class="fb hw"><rect x="0" y="216" width="170" height="40" rx="12"/><text x="85" y="236"><tspan lang="en">Hi-Res Photo</tspan><tspan lang="ko">고해상도 사진</tspan></text></g>
+  <g class="fb hw"><rect x="0" y="400" width="170" height="40" rx="12"/><text x="85" y="420"><tspan lang="en">Question Audio</tspan><tspan lang="ko">질문 소리</tspan></text></g>
+  <g class="fb hw"><rect x="0" y="452" width="170" height="40" rx="12"/><text x="85" y="472"><tspan lang="en">Frame After Asking</tspan><tspan lang="ko">질문 직후 프레임</tspan></text></g>
+  <g class="fb pc"><rect x="208" y="44" width="170" height="40" rx="12"/><text x="293" y="64"><tspan lang="en">YOLO Bus Detection</tspan><tspan lang="ko">YOLO 버스 찾기</tspan></text></g>
+  <g class="fb pc"><rect x="208" y="100" width="170" height="40" rx="12"/><text x="293" y="120"><tspan lang="en">Still Check</tspan><tspan lang="ko">멈춤 확인</tspan></text></g>
+  <g class="fb ai"><rect x="416" y="72" width="204" height="40" rx="12"/><text x="518" y="92"><tspan lang="en">Gemini Vision</tspan><tspan lang="ko">Gemini 보기</tspan></text></g>
+  <g class="fb ai"><rect x="416" y="156" width="204" height="40" rx="12"/><text x="518" y="176"><tspan lang="en">Gemini Listening</tspan><tspan lang="ko">Gemini 듣기</tspan></text></g>
+  <g class="fb ai"><rect x="416" y="216" width="204" height="40" rx="12"/><text x="518" y="236"><tspan lang="en">Gemini Look at This</tspan><tspan lang="ko">Gemini 이거 봐 줘</tspan></text></g>
+  <g class="fb ai"><rect x="416" y="426" width="204" height="40" rx="12"/><text x="518" y="446"><tspan lang="en">Gemini Question</tspan><tspan lang="ko">Gemini 질문 이해</tspan></text></g>
+  <g class="fb hw"><rect x="658" y="0" width="180" height="40" rx="12"/><text x="748" y="20"><tspan lang="en">Day Plan</tspan><tspan lang="ko">하루 일정</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="72" width="180" height="40" rx="12"/><text x="748" y="92"><tspan lang="en">Plan Match</tspan><tspan lang="ko">일정 맞추기</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="312" width="180" height="40" rx="12"/><text x="748" y="332"><tspan lang="en">TAGO Arrivals</tspan><tspan lang="ko">TAGO 도착 정보</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="364" width="180" height="40" rx="12"/><text x="748" y="384"><tspan lang="en">TAGO Bus Location</tspan><tspan lang="ko">TAGO 버스 위치</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="416" width="180" height="40" rx="12"/><text x="748" y="436"><tspan lang="en">Kakao Places</tspan><tspan lang="ko">카카오 장소 검색</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="476" width="180" height="40" rx="12"/><text x="748" y="496"><tspan lang="en">U-BUS Route Engine</tspan><tspan lang="ko">U-BUS 경로 엔진</tspan></text></g>
+  <g class="fb pc"><rect x="658" y="536" width="180" height="40" rx="12"/><text x="748" y="556"><tspan lang="en">Leave-Time Sum</tspan><tspan lang="ko">나갈 시각 계산</tspan></text></g>
+  <g class="fb ai"><rect x="876" y="380" width="184" height="40" rx="12"/><text x="968" y="400"><tspan lang="en">Gemini Wording</tspan><tspan lang="ko">Gemini 문장 만들기</tspan></text></g>
+  <g class="fb pc"><rect x="876" y="446" width="184" height="40" rx="12"/><text x="968" y="466"><tspan lang="en">Time, Language Check</tspan><tspan lang="ko">시각, 언어 확인</tspan></text></g>
+  <g class="fb hw"><rect x="1098" y="144" width="179" height="40" rx="12"/><text x="1187.5" y="164"><tspan lang="en">Top Bubble</tspan><tspan lang="ko">위쪽 말풍선</tspan></text></g>
+  <g class="fb pc"><rect x="1098" y="358" width="179" height="40" rx="12"/><text x="1187.5" y="378"><tspan lang="en">ElevenLabs · edge-tts</tspan><tspan lang="ko">ElevenLabs · edge-tts</tspan></text></g>
+  <g class="fb hw"><rect x="1098" y="430" width="179" height="40" rx="12"/><text x="1187.5" y="450"><tspan lang="en">Tablet Speaker</tspan><tspan lang="ko">태블릿 스피커</tspan></text></g>
+  <g class="fb hw"><rect x="1098" y="536" width="179" height="40" rx="12"/><text x="1187.5" y="556"><tspan lang="en">Phone Screen</tspan><tspan lang="ko">폰 화면</tspan></text></g>
+  <text class="fla" x="968" y="84"><tspan lang="en">Step Line</tspan><tspan lang="ko">단계 말</tspan></text>
+  <text class="fla" x="748" y="282"><tspan lang="en">Answer</tspan><tspan lang="ko">대답</tspan></text>
+  <text class="fla" x="968" y="548"><tspan lang="en">Route, Plans</tspan><tspan lang="ko">길, 일정</tspan></text>
+  <g class="fk hw"><rect x="0" y="556" width="16" height="16" rx="5"/><text x="24" y="564"><tspan lang="en">Unit, Tablet</tspan><tspan lang="ko">유닛, 태블릿</tspan></text></g>
+  <g class="fk pc"><rect x="132" y="556" width="16" height="16" rx="5"/><text x="156" y="564"><tspan lang="en">Laptop Server</tspan><tspan lang="ko">노트북 서버</tspan></text></g>
+  <g class="fk ai"><rect x="264" y="556" width="16" height="16" rx="5"/><text x="288" y="564"><tspan lang="en">Gemini (AI)</tspan><tspan lang="ko">Gemini (AI)</tspan></text></g>
+  </svg>
+  <!-- flow:end -->
+  <p class="cap rv"><span lang="en">The finished unit speaks through bone conduction; in this prototype the voice plays from the tablet.</span><span lang="ko">완성된 유닛은 골전도로 말하고, 이 프로토타입에서는 목소리가 태블릿에서 나옵니다.</span></p>
+</div></section>
+<section class="cont"><div>
+  <h3 class="sub rv"><span lang="en">What Happened in Tests</span><span lang="ko">시험해 보니</span></h3>
+  <div class="story">
+    <div class="rv">
+      <p><span lang="en">I tested it at school and at home, talking to it in my own voice. Shown a photo of bus 1115 on a phone screen, it found the bus and read the number in 2.3 seconds.</span>
+        <span lang="ko">학교와 집에서 제 목소리로 직접 말을 걸며 시험했습니다. 폰 화면에 띄운 1115 사진을 보여 주자 2.3초 만에 버스를 찾고 번호를 읽었습니다.</span></p>
+      <p><span lang="en">I asked, “Is there a pharmacy nearby?” It looked it up and said there was one 289 m away. Asked how to get from UNIST to Gonguptap, it told me to take the 1115 and change to the 1703 at Cheonsang, 45 minutes in all. In English, “How do I get to Ulsan University from here?” got the 743, 40 minutes.</span>
+        <span lang="ko">“근처에 약국 있어?” 하고 물으니 찾아보고 289 m 거리에 약국이 있다고 했습니다. 유니스트에서 공업탑 가는 길을 물으면 1115를 타고 천상에서 1703으로 갈아타라고, 모두 45분이라고 했습니다. 영어로 “How do I get to Ulsan University from here?”라고 물으면 743번, 40분이었습니다.</span></p>
+    </div>
+    <div class="rv d1">
+      <p><span lang="en">The first time I asked about the weather, it made up an answer. Now it says it can’t check. It has no GPS, so “here” always means UNIST.</span>
+        <span lang="ko">처음 날씨를 물었을 때는 대답을 지어냈습니다. 지금은 확인할 수 없다고 말합니다. GPS가 없어서 “여기”는 늘 유니스트입니다.</span></p>
+      <p><span lang="en">Not everything worked at first. At school the video crawled at 0.4 frames a second; the antenna wasn’t pushed all the way in. Seated properly it ran at 5, at 13 on a laptop hotspot, and steadily at 7 to 9 on a phone hotspot (9 December). On the free AI tier an answer took 5 to 30 seconds; on the paid tier, from 4 December, answers come in 1.5 to 2.9 seconds.</span>
+        <span lang="ko">처음부터 다 잘 된 건 아닙니다. 학교에서 영상이 1초에 0.4장으로 느렸는데, 안테나가 덜 끼워져 있었습니다. 제대로 끼우니 5장, 노트북 핫스팟에서는 13장, 12월 9일 폰 핫스팟에서는 7–9장으로 고르게 나왔습니다. 무료 AI에서는 대답에 5–30초가 걸렸고, 유료로 바꾼 12월 4일부터는 1.5–2.9초 안에 대답합니다.</span></p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 09 the gallery: real photos only (11/27 경석 "타임라인 말고 갤러리, 실제 사진들만"); 12/3 grouped by task on a vertical
+     timeline (경석 "태스크에 맞게 뭉쳐, 연표처럼 세로로, 설명은 클릭만"). The list, the groups and the pictures come from
+     code/process_images.py (GROUPS, GALLERY -> process/gallery/gallery.json) -->
+<section class="grey tlc"><div>
+  <div class="chapter rv"><b>09</b><span class="kicker"><span lang="en">How It Changed</span><span lang="ko">바뀌어 온 과정</span></span></div>
+  <h2 class="rv d1"><span lang="en">Photos and Models from the Work</span><span lang="ko">작업하며 찍은 사진과 만든 모델</span></h2>
+  <div class="tlw rv d2">
+    <div class="tl" id="gal"></div>
+    <div class="tlnav">
+      <button id="tlprev" aria-label="Previous" disabled><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="tlnext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+</div></section>
+<div class="zoom" id="zoom"><div class="bg"></div><div class="ph" id="zph"><img id="zimg" alt=""></div><div class="zc" id="zcap"></div></div>
+
+<!-- the end (12/4, 경석 "작업 기록 제일 밑에 QR 코드랑 내 설명, 프레젠테이션 마지막 페이지처럼"): stage.html's Close slide on
+     the page: the board 1 hero (web/stage/card_close.jpg), the closing line, the logo, the two QR codes and who made it -->
+<section class="white endc"><div class="endg">
+  <div class="endp photo rv"><img src="stage/card_close.jpg" alt=""></div>
+  <div class="endt">
+    <h2 class="rv"><span class="l1"><span lang="en">AI pays the attention.</span><span lang="ko">주의는 AI가 기울입니다.</span></span><br><span lang="en">You make the decisions.</span><span lang="ko">결정은 내가 내립니다.</span></h2>
+    <img class="endlogo rv" src="../brand/along_logo_lockup_yellow.svg" alt="Along" draggable="false">
+    <div class="contact rv">
+      <figure class="qr"><img src="stage/qr_website.svg" alt=""><figcaption><span lang="en">Website</span><span lang="ko">웹사이트</span></figcaption></figure>
+      <figure class="qr"><img src="stage/qr_linkedin.svg" alt=""><figcaption>LinkedIn</figcaption></figure>
+      <div class="who"><b><span lang="en">Kyeongseok Lee</span><span lang="ko">이경석</span></b><span lang="en" style="text-wrap:balance">Department of Human-Centered Design and Technology, UNIST</span><span lang="ko">UNIST 인간중심디자인공학과</span><span>lks020305@gmail.com</span><span><span lang="en">Instagram</span><span lang="ko">인스타그램</span> @isomerlee</span></div>
+    </div>
+  </div>
+</div></section>
+
+<footer>
+  <!-- 11/30 Hallmark 점검: 가운뎃점으로 이은 한 줄 → 세 줄; 12/4 the name and the logo moved up into the end section -->
+  <span lang="en">DES40201 Product Service System Design, Fall 2026<br>Research: U-BUS, KSDS 2026</span>
+  <span lang="ko">DES40201 제품 서비스 시스템 디자인, 2026 2학기<br>조사: U-BUS, KSDS 2026</span>
+  <!-- "Voice by ElevenLabs" taken off (11/29, 경석 "voice by 쓰지 말자") -->
+</footer>
+
+<script>
+const qs = new URLSearchParams(location.search);
+function setLang(l, fromUser) {
+  document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  document.getElementById("seg").classList.toggle("ko", l === "ko");
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  if (fromUser) try {  // the booth underneath follows
+    const b = parent.document.querySelector(`#seg button[data-l="${l}"]`);
+    if (b && !b.classList.contains("on")) b.click();
+  } catch (e) {}
+  sizeRows();  // card widths change with the words
+  if (typeof placeCalls === "function" && cv) placeCalls();
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setLang(b.dataset.l, true));
+function goBack() { try { if (parent !== window && parent.closeProcess) return parent.closeProcess(); } catch (e) {} location.href = "../index.html"; }
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// elements come in as they come into view (once), one after another (11/29, Apple's stagger, as the booth): whatever comes
+// into view together goes in reading order, 0.15 s apart, also across quick scrolls, but never more than 0.6 s late (a
+// fast scroll past many doesn't make a long queue). Starts when the element's top passes 85 % of the screen (Apple: t - 85vh).
+// The day's moments come in one by one too (they had no reveal)
+document.querySelectorAll(".moment").forEach(el => el.classList.add("rv"));
+let revealAt = 0;
+function reveal(el) {
+  const now = performance.now(), at = Math.min(Math.max(now, revealAt), now + 360);   // 11/30: 600 -> 360 ms cap, steps 150 -> 90
+  revealAt = at + 90;
+  el.style.transitionDelay = `${Math.round(at - now)}ms`;
+  el.classList.add("in");
+}
+const io = new IntersectionObserver(es => {
+  es.filter(e => e.isIntersecting).map(e => e.target)
+    .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+    .forEach(el => { reveal(el); io.unobserve(el); });
+}, { rootMargin:"0px 0px -15% 0px" });
+document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+const clamp = v => Math.min(1, Math.max(0, v));
+
+// rows that slide sideways while the page is scrolled down: the band is as tall as one screen + the row's overflow
+// (+ a short hold before and after), its inside stays put (sticky) and the row moves left by the scroll inside it
+const LEAD = .18, TAIL = .18;  // of a screen: still at the start and at the end
+const rows = [...document.querySelectorAll(".hscroll")].map(sec => ({ sec, track: sec.querySelector(".track"), dist: 0 }));
+function sizeRows() {
+  rows.forEach(r => {
+    const last = r.track.lastElementChild;
+    r.dist = Math.max(0, last.offsetLeft + last.offsetWidth - r.track.clientWidth);
+    r.sec.style.height = `${innerHeight * (1 + LEAD + TAIL) + r.dist}px`;
+  });
+}
+function moveRows() {
+  rows.forEach(r => {
+    const top = -r.sec.getBoundingClientRect().top, p = r.dist ? clamp((top - innerHeight * LEAD) / r.dist) : 0;
+    r.track.style.transform = `translate3d(${-p * r.dist}px,0,0)`;
+  });
+}
+
+// the explode, one thing at a time:
+//   0-.05 closed · .05-.25 comes apart · .25-.28 still · .28-.43 the four names come in one by one ·
+//   .43-.70 all four held (about one screen of scrolling; 11/27, was .54-.62) · .70 the names go · .73-.90 it closes · .90- the caption
+const N = 58, frames = [];
+for (let i = 0; i < N; i++) { const im = new Image(); im.decoding = "async"; im.src = `process/explode_mono/f${String(i).padStart(2, "0")}.jpg`;  /* 11/30 (경석 "분해되는 거 그 안에 부품들을 지금처럼 검은색으로, 예전 부품 그거 없애고"): the same view and times, the inside in monochrome with the detail parts, rendered on white (form/code/explode_frames.py); the old colour-part frames are in 99_archive/v3_along/process-explode-colour-parts_1130/ */ frames.push(im); }
+const sec = document.getElementById("explode"), cv = document.getElementById("xcv"), cx = cv.getContext("2d");
+const calls = [...document.querySelectorAll(".call")], end = document.getElementById("xend");
+let shown = -1, ticking = false;
+function sizeCanvas() {
+  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); shown = -1;
+  placeCalls(); draw();
+}
+// each name sits level with its part (left / right of the picture, or under it) so its line crosses no other part
+const SVGNS = "http://www.w3.org/2000/svg", lines = document.getElementById("xlines"), stick = sec.querySelector(".stick");
+const marks = calls.map(() => { const g = document.createElementNS(SVGNS, "g"); g.innerHTML =
+  `<path pathLength="1"/><circle class="halo" r="6.5"/><circle r="3"/>`; lines.appendChild(g); return g; });
+// 11/30 night, Apple-like (경석 "다시 중앙으로, 애플 스타일로"): the picture in the middle; each name beside the picture on its
+// part's side (data-at), its name's middle level with the part, XGAP from the picture's edge; the line one level stroke from the
+// name to the dot on the part. (Before, the same night: one column on the left, lines at angles across the picture.)
+const XGAP = 36;
+function placeCalls() {
+  const s = stick.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = c.width / XCROP[2];   // part dots: frame px -> screen
+  const L = c.left - s.left, R = c.right - s.left;
+  calls.forEach((el, i) => {
+    const px = L + (+el.dataset.x - XCROP[0]) * k, py = c.top - s.top + (+el.dataset.y - XCROP[1]) * k, left = el.dataset.at === "left";
+    const name = [...el.querySelector("b").children].find(n => n.offsetWidth);
+    el.style.top = `${py - name.offsetHeight / 2}px`;
+    el.style.left = `${left ? L - XGAP - el.offsetWidth : R + XGAP}px`;
+    const ax = left ? L - XGAP + 14 : R + XGAP - 14, g = marks[i];
+    g.querySelector("path").setAttribute("d", `M${px} ${py} L${ax} ${py}`);
+    g.querySelectorAll("circle").forEach(o => { o.setAttribute("cx", px); o.setAttribute("cy", py); });
+  });
+  end.style.left = `${(L + R) / 2 - end.offsetWidth / 2}px`;
+  end.style.top = `${c.bottom - s.top + 14}px`;
+}
+const prog = () => { const r = sec.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)); };  // the held band's (before 11/29)
+// 11/29: how far the scene has come up the screen, as the hook's: 0 = its top entering at the bottom, 1 = it fills the screen
+// 11/30: from the band's top: 0 = entering at the bottom of the screen, 1 = it fills the screen (and holds), 1.7 = the hold ends
+const xcome = () => Math.max(0, (innerHeight - sec.getBoundingClientRect().top) / innerHeight);
+const XCROP = [173, 10, 749, 770];   // x, y, w, h of the 1200 x 900 frames that holds every frame's picture (measured 11/30, + 20 px)
+const XIN = .55, XAPART = 1.05;  // closed until XIN, fully apart at XAPART (by the scroll, no jump); then the names one by one
+// (11/30 again, 경석 "붙기 시작하는 타이밍 더 늦추기", "붙는 시간을 더 천천히 (분해도 같음)": starts once the band is 80 % up the
+// screen, comes apart while it holds; names at 1.45-1.54, the caption at 1.58, all before the hold ends at 1.7)
+// -> no hold (경석 "스크롤은 계속 되면서, 멈추는 게 아니고"): XIN .8 -> .55, XAPART 1.42 -> 1.05 (fully apart just after the band
+// fills the screen), names 1.08-1.17, the caption 1.21, while the picture is still on screen
+// (11/30, 경석 "분해도 후크 붙는 것도 애니메이션이 좀 더 늦게 시작해도 될 듯": XIN .15 -> .35, XAPART .78 -> .82, names .04 -> .03 apart)
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const apart = p => p < .05 ? 0 : p < .25 ? ease((p - .05) / .20) : p < .73 ? 1 : p < .90 ? 1 - ease((p - .73) / .17) : 0;
+
+// 04 the hook (11/27): frame i = hook M i / 30 of 22 mm off the body (f00 on, f30 22 mm off), seen from the outer side and a
+//   little behind (경석 "사이드가 잘 보이도록"; first from behind, 30 mm).
+//   0-.15 off · .15-.60 it comes in with the scroll (22 -> about 6 mm) · at .60 the magnet takes it: it snaps on in .17 s,
+//   faster at the end, with a one-frame (0.7 mm) rebound (and a short buzz where the tablet can) · on after that.
+//   Scrolling back up past .54 pulls it off again, back to where the scroll is.
+// 11/30 (경석 "사이즈 3개를 나란히 놓고 지금처럼 붙는 인터랙션, 그리고 동시에 붙는 게 아니고 따라락 느낌으로"): hooks S, M, L
+// side by side on one canvas at one scale (process/hooks/S|M|L/fNN.webp, one camera and one crop box:
+// 05_graduation-show/video/code/record_light.py --process-hooks3). Each follows the scroll as before, one step later than
+// the one before (HSTEP of the way), and closes the last millimetres faster (x ** HEASE), so going down they click on
+// S, M, L in turn; going up they come off L, M, S. (The 11/27 snap / rebound code and the single hook M are gone;
+// that frame set is in 99_archive/v3_along/process-hook-m-only_1130/.)
+// 11/30 night (경석 "고리도 그냥 3개 넣지 말고 하나만 넣자, 애니메이션은 내가 더 고민해 볼 테니까"): hook M only, upright in the
+// middle; the S / L frames stay in process/hooks/ for the next try (HSIZES = ["S", "M", "L"] brings the three back)
+const HN = 31, HSIZES = ["M"], hframes = HSIZES.map(z => Array.from({ length:HN }, (_, i) => {
+  const im = new Image(); im.decoding = "async"; im.src = `process/hooks/${z}/f${String(i).padStart(2, "0")}.webp`; return im; }));
+const hsec = document.getElementById("hookx"), hcv = document.getElementById("hcv"), hcx = hcv.getContext("2d");
+let hpos = [HN - 1, HN - 1, HN - 1], hshown = "";
+function sizeHook() {
+  const r = hcv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  hcv.width = Math.round(r.width * d); hcv.height = Math.round(r.height * d); hshown = ""; hpaint();
+}
+// 11/30 (경석 "배치를 아랫쪽 45도로 대각선으로 + 글자랑 겹쳐도 괜찮"; before: side by side, HGAP apart): S, M, L step down and to
+// the right at 45 degrees, HD frame px each way; the lower one is in front (drawn last). The scale fits the three with
+// the hooks off (HB.reach to the left of each unit) into the screen under the top row; the group with the hooks ON is
+// centred. Boxes measured from the frames (alpha > 8): x0..x1 = the unit with its hook on, u0 = how far left the hook
+// goes when off; HTOP..HBOT = top and bottom of any frame's picture.
+const HB = { S:{ x0:392, x1:1077, u0:54, t0:128, t1:1031 }, M:{ x0:357, x1:1077, u0:19, t0:126, t1:1080 },
+             L:{ x0:324, x1:1077, u0:0, t0:124, t1:1129 } }, HTOP = 25, HBOT = 1129;   // t0..t1: top and bottom with the hook on
+// 11/30 (경석 "감소하는 지수함수처럼 배치", "간격 자체는 같아야 하고, 밑으로 갈수록 반시계 방향으로 회전"): the three sit on
+// y = HY (1 - e^(-x / HT)) (screen y down: it drops, then levels out), each the same straight distance HDIST from the one
+// before, and each turned counterclockwise by how much the curve has turned since S (its tangent), about the unit's
+// middle. With HT = HY = 700, HDIST = 380: M about 12 degrees, L about 23. The lower one is in front (drawn last).
+const HT = 560, HY = 560, HDIST = 300;   // 11/30 (경석 "렌더링 더 늘려도"): 700 / 700 / 380 x 0.8, same turns, the units larger
+const HPTS = HSIZES.length === 1 ? [{ x:0, y:0, rot:0 }] : (() => {
+  const f = x => HY * (1 - Math.exp(-x / HT)), tan = x => Math.atan(HY / HT * Math.exp(-x / HT)), pts = [[0, 0]];
+  for (let i = 1; i < 3; i++) {
+    const [px, py] = pts[i - 1]; let lo = px, hi = px + 2 * HDIST;
+    for (let n = 0; n < 40; n++) { const m = (lo + hi) / 2; if (Math.hypot(m - px, f(m) - py) < HDIST) lo = m; else hi = m; }
+    pts.push([lo, f(lo)]);
+  }
+  // 11/30 (경석 "중앙 친구가 제대로 서 있어야"): M stands upright; S turned clockwise, L counterclockwise by the curve's turn from M
+  const aM = tan(pts[1][0]);
+  return pts.map(([x, y]) => ({ x, y, rot:-(aM - tan(x)) }));   // canvas: a negative angle turns counterclockwise
+})();
+function hpaint() {
+  const fs = hpos.map(p => Math.max(0, Math.min(HN - 1, Math.round(p)))), key = fs.join(",");
+  const ims = fs.map((f, k) => hframes[k][f]);
+  if (key === hshown || ims.some(im => !im.complete || !im.naturalWidth)) return;
+  hshown = key;
+  // extents of the three (turned), with the hooks on (to centre) and with the hooks off (to fit)
+  const ext = off => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    HSIZES.forEach((z, i) => { const b = HB[z], ax = (b.x0 + b.x1) / 2, ay = (HTOP + HBOT) / 2, c = Math.cos(HPTS[i].rot), s = Math.sin(HPTS[i].rot);
+      const yt = off ? HTOP : b.t0, yb = off ? HBOT : b.t1;
+      [[off ? b.u0 : b.x0, yt], [b.x1, yt], [off ? b.u0 : b.x0, yb], [b.x1, yb]].forEach(([x, y]) => {
+        const X = HPTS[i].x + (x - ax) * c - (y - ay) * s, Y = HPTS[i].y + (x - ax) * s + (y - ay) * c;
+        x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }); });
+    return { x0, y0, x1, y1 }; };
+  const all = ext(true), on = ext(false);
+  // 11/30: sized so the group with the hooks ON fills the height (bigger); the hooks still off at the start may run past the edges
+  // one unit (11/30 night): the hook off fits too (it ran past the top and was cut flat); centred on the unit with the hook on
+  const one = HSIZES.length === 1, fitY = one ? all : on;
+  const k = Math.min(hcv.width / (all.x1 - all.x0), hcv.height / (fitY.y1 - fitY.y0));
+  let gx = (hcv.width - (on.x1 - on.x0) * k) / 2 - on.x0 * k;
+  gx = Math.min(Math.max(gx, -all.x0 * k), hcv.width - all.x1 * k);
+  let gy = (hcv.height - (on.y1 - on.y0) * k) / 2 - on.y0 * k;
+  if (one) gy = Math.min(Math.max(gy, -all.y0 * k), hcv.height - all.y1 * k);
+  hcx.clearRect(0, 0, hcv.width, hcv.height);
+  // 11/30 night (경석 "흰색 박스 같은 게 제품이랑 겹쳐져서 제품이 가려져"): drawn L, M, S, so the upper unit is in front. The other way
+  // round each unit's see-through hook lay over the body of the one above it and clouded it white; now the hooks pass behind the bodies
+  [...HSIZES.keys()].reverse().forEach(i => {
+    const z = HSIZES[i], b = HB[z], ax = (b.x0 + b.x1) / 2, ay = (HTOP + HBOT) / 2;
+    hcx.save(); hcx.translate(gx + HPTS[i].x * k, gy + HPTS[i].y * k); hcx.rotate(HPTS[i].rot);
+    hcx.drawImage(ims[i], -ax * k, -ay * k, ims[i].naturalWidth * k, ims[i].naturalHeight * k);
+    hcx.restore();
+  });
+}
+// how far each hook is from the body follows how far the stage has come up the screen (11/29), all the way, no jump:
+// 0 = the stage's top entering at the bottom of the screen, 1 = its middle at the screen's middle
+const HSTAGE = hcv.parentNode, HIN = .35, HSPAN = .45, HSTEP = .075, HEASE = 1.4;
+// 12/1: measured from the hook's own box now (under the turning three): 0 = its top entering at the bottom, .82 = it sits in
+// the middle of the screen; the hook comes in from .35 and is on by .80, just as the box is centred
+// (before 12/1 from the band's top: HIN .5, HSPAN .38)
+// (11/30 again, 경석 "붙기 시작하는 타이밍 더 늦추기", "붙는 시간을 더 천천히": HIN .4 -> .5, each hook over .45 (was .30), a softer
+// last pull (HEASE 1.6 -> 1.4); the end goes a little past 1 (hcome not capped), so it finishes while the units are still in view)
+// (11/30, 경석 "좀 더 늦게 시작": HIN .2 -> .4)
+// 11/30: from the band's top, as the explode: 0 = entering at the bottom, 1 = it fills the screen (and holds), 1.5 = the hold ends
+const hcome = () => Math.max(0, (innerHeight - HSTAGE.getBoundingClientRect().top) / innerHeight);
+function drawHook() {
+  const q = hcome();
+  hpos = HSIZES.map((_, k) => (HN - 1) * (1 - clamp((q - HIN - k * HSTEP) / HSPAN) ** HEASE));
+  hpaint();
+}
+hframes[hframes.length - 1][HN - 1].onload = sizeHook;
+
+// (04 the three hooks turning with the scroll, 12/1: gone 12/3 for the pad's outlines; frames in 99_archive/v3_along/stage-hookspin_1203/)
+
+// (06 the system: yellow dots running along the arrows, 12/3, taken off the same day: 경석 "동그라미들 왔다 갔다 하는 거 쓰지 마")
+
+// 09 gallery: thumbnails from gallery.json; a tap lifts the photo from its square to the whole screen (the square crop
+// opens out to the full picture), a second tap anywhere puts it back. Only transform, clip-path and opacity animate.
+// 12/3: one timeline row per task (gallery.json groups), the photos of that task in it; btns[i] = photo i's square
+const gal = document.getElementById("gal"), zoom = document.getElementById("zoom"), zph = document.getElementById("zph"),
+      zimg = document.getElementById("zimg"), zcap = document.getElementById("zcap");
+let photos = [], btns = [], openAt = -1, zbusy = false;
+const ZT = ".45s cubic-bezier(.2,.8,.2,1)";
+// 12/4: the model renders (process/models/models.json) go first in these rows: model group -> timeline row, names
+// 12/4 the timeline as a grid: one row per date, one column per task (경석 "날짜별로 쫙 깔되, 같은 테마는 같은 세로줄에").
+// The model renders (process/models/models.json) join the two model tasks; on a day, renders first (by version), then photos
+// 12/8 (경석 "사진 타입 상관없이 그냥 다 사진 넣고, 위에 구분하는 텍스트도 삭제"): one row per date, all its pictures in one
+// line (the task order of gallery.json groups, renders before photos), no column per task, no task names
+const MODEL_ROWS = { p:["model", "Product Model", "상용모델"], w:["working", "Working Model", "작동모델"] };
+const MON = { Sep:9, Oct:10, Nov:11, Dec:12 };
+const dayKey = t => { const [m, d] = t.split(" "); return MON[m] * 100 + parseInt(d, 10); };
+Promise.all([fetch("process/gallery/gallery.json").then(r => r.json()),
+             fetch("process/models/models.json").then(r => r.json()).catch(() => [])]).then(([{ groups, items }, models]) => {
+  photos = items.slice();
+  const order = groups.map(g => g.key), cells = [];
+  models.forEach(m => {
+    const [key, en, ko] = MODEL_ROWS[m.group] || [];
+    if (!key) return;
+    const k = photos.push({ src:m.large, w:m.size, h:m.size, date_en:m.en, date_ko:m.ko, en:`${en} v${m.v}`, ko:`${ko} v${m.v}` }) - 1;
+    const b = document.createElement("button"); b.className = "mdl";
+    b.innerHTML = `<img src="${m.src}" alt="" loading="lazy" decoding="async"><b>v${m.v}</b>`;
+    b.onclick = () => openPhoto(k); btns[k] = b;
+    cells.push({ g:order.indexOf(key), sub:0, n:m.v, day:dayKey(m.en), en:m.en, ko:m.ko, el:b });
+  });
+  items.forEach((it, i) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<img src="${it.thumb}" alt="" loading="lazy" decoding="async">`;
+    b.onclick = () => openPhoto(i); btns[i] = b;
+    const pre = new Image(); pre.decoding = "async"; pre.src = it.src;  // so a tap opens at once
+    cells.push({ g:order.indexOf(it.group), sub:1, n:i, day:dayKey(it.date_en), en:it.date_en, ko:it.date_ko, el:b });
+  });
+  // 12/8 later: one block per day on the horizontal track (date, dot on the line, its pictures in two rows)
+  [...new Set(cells.map(x => x.day))].sort((a, b) => a - b).forEach(d => {
+    const here = cells.filter(x => x.day === d).sort((a, b) => a.g - b.g || a.sub - b.sub || a.n - b.n);
+    const day = document.createElement("div"); day.className = "day" + (here.length === 1 ? " one" : "");
+    day.innerHTML = `<div class="dt"><span lang="en">${here[0].en}</span><span lang="ko">${here[0].ko}</span></div><i class="ax"></i>`;
+    const grid = document.createElement("div"); grid.className = "dg";
+    here.forEach(x => grid.appendChild(x.el));
+    day.appendChild(grid);
+    gal.appendChild(day);
+  });
+  tlNav();
+});
+// the arrows under the track: about a screen of days at a time; dimmed at either end
+const tlPrev = document.getElementById("tlprev"), tlNext = document.getElementById("tlnext");
+function tlNav() {
+  const end = gal.scrollWidth - gal.clientWidth;
+  tlPrev.disabled = gal.scrollLeft <= 4; tlNext.disabled = gal.scrollLeft >= end - 4;
+}
+const tlPage = dir => {
+  const side = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side")) || 0;
+  gal.scrollBy({ left:dir * (gal.clientWidth - 2 * side) * .85, behavior:"smooth" });
+};
+tlPrev.onclick = () => tlPage(-1); tlNext.onclick = () => tlPage(1);
+gal.addEventListener("scroll", () => requestAnimationFrame(tlNav), { passive:true });
+addEventListener("resize", tlNav);
+function fitRect(it) {  // the photo as large as fits, under nothing, with room for the caption
+  const mw = innerWidth - 56, mh = innerHeight - 120, k = Math.min(mw / it.w, mh / it.h);
+  const w = it.w * k, h = it.h * k;
+  return { x:(innerWidth - w) / 2, y:(innerHeight - 56 - h) / 2 + 8, w, h };
+}
+function fromThumb(r, t) {  // transform + clip that make the full-size photo sit exactly over its square thumbnail
+  const s = Math.max(t.width / r.w, t.height / r.h);           // cover the square
+  const vw = t.width / s, vh = t.height / s;                    // the part of the photo the square shows
+  const ix = (r.w - vw) / 2, iy = (r.h - vh) / 2;
+  return { tf:`translate(${t.left - ix * s}px, ${t.top - iy * s}px) scale(${s})`, clip:`inset(${iy}px ${ix}px)` };
+}
+function openPhoto(i) {
+  if (zbusy || openAt >= 0) return;
+  const it = photos[i], btn = btns[i], t = btn.getBoundingClientRect(), r = fitRect(it), a = fromThumb(r, t);
+  const lang = document.documentElement.dataset.lang;
+  zcap.innerHTML = `<b>${lang === "ko" ? it.date_ko : it.date_en}</b>${lang === "ko" ? it.ko : it.en}`;
+  zimg.src = it.src;
+  Object.assign(zph.style, { left:"0px", top:"0px", width:`${r.w}px`, height:`${r.h}px`, transition:"none", transform:a.tf, clipPath:a.clip });
+  openAt = i; zbusy = true;
+  zoom.classList.add("open"); btn.classList.add("lifted");
+  const go = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    zph.style.transition = `transform ${ZT}, clip-path ${ZT}`;
+    zph.style.transform = `translate(${r.x}px, ${r.y}px) scale(1)`; zph.style.clipPath = "inset(0px 0px)";
+    setTimeout(() => zbusy = false, 460);
+  }));
+  zimg.decode ? zimg.decode().then(go, go) : go();
+}
+function closePhoto() {
+  if (zbusy || openAt < 0) return;
+  const it = photos[openAt], btn = btns[openAt], t = btn.getBoundingClientRect(), r = fitRect(it), a = fromThumb(r, t);
+  zbusy = true;
+  zoom.classList.remove("open"); zoom.classList.add("closing");
+  zph.style.transform = a.tf; zph.style.clipPath = a.clip;
+  setTimeout(() => { zoom.classList.remove("closing"); btn.classList.remove("lifted"); zph.style.transition = "none"; openAt = -1; zbusy = false; }, 460);
+}
+zoom.addEventListener("click", closePhoto);
+zoom.addEventListener("touchmove", e => e.preventDefault(), { passive:false });
+zoom.addEventListener("wheel", e => e.preventDefault(), { passive:false });
+addEventListener("keydown", e => { if (e.key === "Escape") closePhoto(); });
+
+function draw() {
+  ticking = false;
+  moveRows();
+  drawHook();
+  // 11/29: by the scroll position, no hold: it comes apart as the scene rises (closed -> apart), the four names come in
+  // one by one just after, the line under them last; scrolling back up closes it again by the same amount
+  const q = xcome(), f = Math.round(clamp((q - XIN) / (XAPART - XIN)) * (N - 1)), im = frames[f];
+  if (f !== shown && im.complete && im.naturalWidth) {
+    shown = f;
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);  // white page (11/29); the dark page filled #000
+    cx.drawImage(im, XCROP[0], XCROP[1], XCROP[2], XCROP[3], 0, 0, cv.width, cv.height);   // 11/30: without the empty rim
+  }
+  // 11/30 night (경석 "설명글 좀 더 빨리, 한 번에 쫙"): all four names, their lines and the caption together, just as it finishes
+  // coming apart (they came one by one from XAPART + .03, .03 apart, each after a .62 s wait; the caption at + .16)
+  const named = q >= XAPART - .03;
+  calls.forEach((c, i) => { c.classList.toggle("on", named); marks[i].classList.toggle("on", named); });
+  end.style.opacity = named ? 1 : 0;
+}
+addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }, { passive:true });
+addEventListener("resize", () => { sizeRows(); sizeCanvas(); sizeHook(); });
+frames[0].onload = sizeCanvas;
+setLang(qs.get("lang") === "ko" ? "ko" : "en");
+document.fonts.ready.then(() => { sizeRows(); draw(); });
+// the spin plays only while it is on screen (the tablet keeps its power for the explode and the rows)
+const spin = document.getElementById("spin");
+new IntersectionObserver(([e]) => { if (e.isIntersecting) spin.play().catch(() => {}); else spin.pause(); }).observe(spin);
+sizeCanvas(); sizeHook();
+
+// the scroll hint: shown whenever the page is at its top screen, gone once scrolled down, back when scrolled up to the top
+// again (11/30, 경석 "작업 기록 가장 위 화면에서는 항상 밑으로 가이드해주는 화살표"; 11/29 it showed only until the first scroll
+// of a visit). The booth still calls resetScrollHint() each time it opens this page.
+const hint = document.getElementById("scrollhint");
+// the logo too: on the top screen only (11/30, the top row has no band now and the mark sat on the words scrolling under it)
+// and the two buttons: away while scrolling down, back on scrolling up or at the top (12/3, Hallmark 점검 ①). 8 px either way before
+// they move, so a finger's wobble doesn't flicker them
+const bar = document.getElementById("bar");
+let lastY = scrollY;
+const onScroll = () => {
+  const y = scrollY, top = y <= 40;
+  hint.classList.toggle("gone", !top); bar.classList.toggle("scrolled", !top);
+  if (top) { bar.classList.remove("hid"); lastY = y; }
+  else if (y > lastY + 8) { bar.classList.add("hid"); lastY = y; }
+  else if (y < lastY - 8) { bar.classList.remove("hid"); lastY = y; }
+};
+// the booth calls this each time it opens the page: a new visitor sees the buttons even where the last one left off
+window.resetScrollHint = () => { bar.classList.remove("hid"); lastY = scrollY; onScroll(); };
+addEventListener("scroll", onScroll, { passive:true });
+onScroll();
+
+// a mouse wheel or touchpad (the laptop): a little slower and gliding (11/29, 경석 "스크롤 속도 조금 느리게").
+// A finger on the tablet scrolls natively, as before. The photo zoom keeps the wheel to itself (it prevents it first).
+const WHEEL = .6, GLIDE = .16;  // distance per wheel step, share of the rest moved each frame
+let wTo = null, wRaf = 0;
+addEventListener("wheel", e => {
+  if (e.defaultPrevented || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  wTo = Math.max(0, Math.min(max, (wTo === null ? scrollY : wTo) + dy * WHEEL));
+  if (!wRaf) wRaf = requestAnimationFrame(glide);
+}, { passive:false });
+function glide() {
+  const d = wTo - scrollY;
+  if (Math.abs(d) < 1) { scrollTo(0, wTo); wTo = null; wRaf = 0; return; }
+  scrollTo(0, scrollY + Math.sign(d) * Math.max(1, Math.abs(d) * GLIDE));  // at least 1 px, or whole-pixel scrolling stalls
+  wRaf = requestAnimationFrame(glide);
+}
+</script>
+</body>
+</html>

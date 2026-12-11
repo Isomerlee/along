@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Along — Stage</title>
+<link rel="icon" href="data:,">
+<style>
+  /* The opening demo's screen (12/3, 경석 "애플 WWDC처럼"): the laptop shows this on the 32-inch monitor (HDMI) and a
+     presentation remote moves it on. Keynote slides (the problem, the product, the unit, the app, the system), then a live
+     part: the unit's real camera in the middle, the unit's words as captions, the app on the phone at the right. The bus
+     "found", the lines and the phone only move on a click (staged, 12/3 경석 "눌러서 넘기면 되니까"); Talk is real (the paid
+     Gemini, 12/3). A real phone in the hand (phone.html) shows the same app screen at every beat.
+     12/3 night (경석 "다크모드 말고 라이트 모드로 다 배치", "글씨를 다 얇게", "애플 WWDC 스타일"): light grey #F5F5F7 (the light
+     product films' own ground, so they sit in the page without an edge), thin Pretendard, photos as rounded cards beside the
+     words, the product as the newest light films (05_graduation-show/video/shots_light/).
+     In a window (testing, 12/3 경석 "실제 PPT처럼"): every slide in a strip at the bottom, the mouse shown. F = full
+     screen: only the slide, no mouse. Drawn on a fixed 1920 x 1080 stage scaled to the space. English only (11/19). */
+  /* Pretendard only, letter spacing -3 % everywhere (11/26 rules); Hangul drawn at 94 % as on the tablet (the same file
+     again, only for Hangul: the bus announcement caption) */
+  @font-face { font-family:"Along Pretendard"; src:url(fonts/PretendardVariable.ttf) format("truetype"); font-weight:45 920; font-display:block; }
+  @font-face { font-family:"Along Pretendard"; src:url(fonts/PretendardVariable.ttf) format("truetype"); font-weight:45 920; font-display:block;
+               size-adjust:94%; unicode-range:U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF; }
+  :root { --bg:#F6F5F8; --ink:#1D1D1F; --mute:#6E6E73; --faint:#AEAEB2; --card:#FFFFFF; --cam:#E8E8ED; --node:#2B323C;
+          --yellow:#FFE070; --yink:#1F1A00; --ease:cubic-bezier(.455,.03,.515,.955); --strip:184px; }
+  *, *::before, *::after { box-sizing:border-box; letter-spacing:-.03em; }
+  html, body { margin:0; height:100%; background:#000; color:var(--ink); overflow:hidden;
+               font-family:"Along Pretendard", sans-serif; -webkit-font-smoothing:antialiased; }
+  body.full { cursor:none; }
+  /* the stage keeps 16 : 9 and the space left over is black (12/5 경석 "비율 고정시키고 마진으로", 크롬 분할 창에서 보려고) */
+  #view { position:absolute; left:0; right:0; top:0; bottom:var(--strip); overflow:hidden; background:#000; }
+  body.full #view { bottom:0; background:#000; }
+  #stage { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; overflow:hidden; background:var(--bg); }
+
+  /* ---------- slides ---------- */
+  /* the change from slide to slide (12/4 경석 "7/7에서 화면 넘어갈 때도 디졸브로, 흐림 효과나 자연스럽게 넘기는 애니메이션"): a
+     dissolve. The slide coming in fades in on top, out of a soft blur; the one going stays whole underneath (it keeps .on, so its
+     words do not drop out at once as they used to) and goes soft, and is let go once it is covered (go(): .leaving, 0.85 s).
+     Every slide has its own ground, so nothing shows through. By opacity and blur only */
+  .slide { position:absolute; inset:0; opacity:0; visibility:hidden; overflow:hidden; background:var(--bg); }
+  .slide.on { z-index:2; opacity:1; visibility:visible; animation:slide-in .8s var(--ease) both; }
+  .slide.on.leaving { z-index:1; animation:slide-out .8s var(--ease) both; }
+  @keyframes slide-in { from { opacity:0; filter:blur(14px); } to { opacity:1; filter:none; } }   /* none at the end: no filter left on the slide */
+  @keyframes slide-out { from { filter:none; } to { filter:blur(10px); } }
+  .center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  /* everything comes by opacity only (12/3 경석 "위에서 올라오는 이런 애니메이션 다 빼고 그냥 투명도로만, 깔끔하게") */
+  .rise > *, .ani { opacity:0; }
+  .slide.on .rise > * { animation:rise .9s var(--ease) forwards; }
+  .slide.on .rise > *:nth-child(2) { animation-delay:.15s; }
+  .slide.on .rise > *:nth-child(3) { animation-delay:.3s; }
+  .slide.on .rise > *:nth-child(4) { animation-delay:.45s; }
+  .slide.on .ani { animation:rise .8s var(--ease) forwards; animation-delay:var(--d, 0s); }
+  @keyframes rise { to { opacity:1; } }
+  .fade { opacity:0; }
+  .slide.on .fade { animation:fade .7s var(--ease) forwards; animation-delay:var(--d, 0s); }
+  @keyframes fade { to { opacity:1; } }
+
+  /* type (12/3 night 2, 경석 "애플 스타일로, 너무 얇고 진하기도 좀 약한 느낌"): Apple keynote weights, semibold headlines
+     in near-black, regular subheads in grey. Layout (경석 "PPT 배치를 애플처럼"): words centred at the top, the picture or
+     the film large below them; the close splits the screen, the photo on the left half */
+  .head { font-size:88px; font-weight:600; line-height:1.07; color:var(--ink); }
+  .sub { font-size:34px; font-weight:400; color:var(--mute); line-height:1.35; margin-top:18px; }
+  .src { font-size:18px; font-weight:400; color:#86868B; }
+  .big { font-size:190px; font-weight:600; line-height:1; }
+  .big em { font-style:normal; font-size:.5em; margin-left:16px; }
+  .top { position:absolute; left:0; right:0; top:84px; text-align:center; }
+  .foot { position:absolute; left:0; right:0; bottom:38px; text-align:center; }
+  .media { position:absolute; left:240px; width:1440px; border-radius:36px; overflow:hidden; background:var(--cam); }
+  .media img, .half-photo img { display:block; width:100%; height:100%; object-fit:cover; transform:scale(1.05); }
+  .slide.on .media img, .slide.on .half-photo img { animation:settle 14s cubic-bezier(.2,.6,.3,1) forwards; }
+  @keyframes settle { to { transform:scale(1); } }
+  .copy { position:absolute; top:50%; transform:translateY(-50%); }
+  /* In Front of the Ear: the board 1 camera view (Figma 985:171: lens -> the bus's number, the board's yellow gradient and
+     blur, 12/3 경석 "피그마에서 본 것처럼 그 앞에 노란 색깔 원뿔"), mapped onto this photo cut; it draws out from the lens */
+  .media .zoom { position:absolute; inset:0; transform:scale(1.05); }
+  .slide.on .media .zoom { animation:settle 14s cubic-bezier(.2,.6,.3,1) forwards; }
+  .media .zoom img { transform:none; animation:none !important; }
+  .media .zoom svg { position:absolute; inset:0; width:100%; height:100%; }
+  .cone { transform-origin:1010px 538px; transform:scale(0); opacity:0; }
+  .slide.on .cone { animation:cone 1.6s var(--ease) 1s forwards; }
+  @keyframes cone { to { transform:none; opacity:1; } }
+  /* the full-screen photo slides (12/4 evening, 경석 "In Front of the Ear 페이지, 사진을 크게 컨셉보드 메인 사진처럼 크게, 당연히
+     텍스트도 하얀색으로, 41 min 이랑 7/7도 마찬가지"): 41 min, 7 of 7 and In Front of the Ear. The photo is the whole slide
+     (2880 x 1620, code/stage_images.py and stage_close_hero.py), darker at the top and the foot so the words are white */
+  .slide.bleed { background:#000; }
+  .bleed .photo { position:absolute; inset:0; overflow:hidden; }
+  .bleed .photo .zoom { position:absolute; inset:0; transform:scale(1.05); }
+  .slide.on.bleed .photo .zoom { animation:settle 14s cubic-bezier(.2,.6,.3,1) forwards; }
+  .bleed .photo img { display:block; width:100%; height:100%; object-fit:cover; }
+  .bleed .photo svg { position:absolute; inset:0; width:100%; height:100%; }
+  .bleed .shade { position:absolute; inset:0; pointer-events:none;
+                  background:linear-gradient(to bottom, rgba(0,0,0,.62) 0%, rgba(0,0,0,.3) 30%, rgba(0,0,0,0) 52%, rgba(0,0,0,0) 80%, rgba(0,0,0,.45) 100%); }
+  .bleed .shade.deep { background:linear-gradient(to bottom, rgba(0,0,0,.62) 0%, rgba(0,0,0,.3) 28%, rgba(0,0,0,.12) 42%, rgba(0,0,0,.55) 68%, rgba(0,0,0,.84) 100%); }
+  .bleed .head, .bleed .big { color:#fff; }
+  .bleed .sub { color:rgba(255,255,255,.82); }
+  .bleed .src { color:rgba(255,255,255,.6); }
+  /* Let's try it live (12/3 경석 "사진 넣지 말고 텍스트만 크게, 검은색으로 반전, 검은색 먼저 뜨고 텍스트"): black, then the words */
+  .s-try .black { position:absolute; inset:0; background:#000; }
+  .s-try .head { position:absolute; left:0; right:0; top:50%; margin-top:-53px; text-align:center; font-size:96px; line-height:106px; color:#F5F5F7; }   /* 150 -> 96 (12/3 경석 "너무 커") */
+
+  /* the light product films (1920 x 1080, ground as the page): under the words, a little smaller.
+     object-fit:cover (12/3 경석 "자꾸 이상한 세로선, 검은 색깔"): the smaller box (1574 x 885) is a hair off 16 : 9, so the browser
+     letterboxed the film by a third of a pixel at its left and right, and on the laptop's video path those slivers came out as
+     thin black vertical lines; cover fills the box, no sliver */
+  .film { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block; object-fit:cover; background:transparent; }
+  .film.below { width:1574px; height:885px; left:173px; top:215px; }
+  .s-sees { background:#000; }
+  .s-sees .head { color:#F5F5F7; }
+  .s-sees .top { transition:opacity .25s var(--ease); }
+  .s-sees.going .top { opacity:0; }
+  /* third take (12/4 경석 "까만 슬라이드가 먼저 나온 다음에 카메라가 나오게, 일직선으로 들어간다는 느낌, 좀 더 빨리, 배경도 빨려
+     들어가는 느낌, 직선으로 그 옆에 약간 액션 애니메이션"): black first, the camera fades in, then the words. On the click the
+     picture grows straight from the lens's middle (LENS_AT, nothing turns), faster and faster (LENS_IN), and straight speed lines
+     rush in from the edges toward the lens (the comics' 집중선, on a canvas), then black, then Along. The picture is the lens
+     film's first frame (the film itself no longer plays) */
+  .s-sees .lens { position:absolute; inset:0; opacity:0; }
+  .slide.on.s-sees .lens { animation:fade 1.1s var(--ease) .6s forwards; }
+  .slide.on.s-sees .rise > * { animation-delay:1.3s; }
+  /* fourth take, the same day (경석 "카메라가 화면 정중앙에 있는 게 중요, 렌더를 더 사실처럼, 그 주변에 뜨는 효과가 너무 만화 같아서
+     짜치는 것 같아"): the lens dead in the middle of the screen, a new still with a real lens's details (lens_front.jpg: the ring's
+     face turned in fine grooves, a polished edge round the lens, two coated layers, a ring light's reflections; along_light.html
+     ?shot=lensin&t=0&lift0=0, 2880 x 1620), no speed lines. Going in only blurs as a fast push-in does: a few fainter copies,
+     a little smaller, over it, more the faster it goes */
+  /* fifth take, 12/4 evening (경석 "약간 더 빠르게 들어가고 그 블러 같은 것도, 카메라는 괜찮은데 가까이 가니까 렌더링이 밤티"):
+     one still blown up 18x went soft close up, so the way in is a film again (film_lens.mp4, along_light.html ?shot=lensin,
+     record_light.py lensin): every frame a real render at its distance, 0.42 s straight in, 2.5 frames of motion blur, then
+     black, 2560 x 1440. The still (lens_front.jpg) is its first frame; the film starts under it and the still goes once the
+     film shows its first frame, so nothing jumps */
+  .s-sees .lens video, .s-sees .lens img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .s-sees .lens img.off { visibility:hidden; }
+  /* Along comes in over the camera's black (12/4): its own ground, so the dissolve has no box where its film sits.
+     12/4 night (경석 "6페이지는 배경 검은색, 텍스트 흰색"): black, the words white as on The Camera, the reveal recorded on black
+     (record_light.py revealdark), so the product comes up out of the dark with no box round the film */
+  .s-product { background:#000; }
+  .s-product .head { color:#F5F5F7; }
+  .s-product .sub { color:#A1A1A6; }
+
+  /* 1 Along: a cover, as the show's printed pieces (12/3 경석 "로고 왼쪽 사이드 위에다 붙이고, 내 이름이랑 2026 PSSD, 우리 공식
+     포스터에 텍스트 넣는 것처럼, 제품 그림 아예 다 빼버리고"): the logo (with its yellow) at the top left, the show's lines and the
+     name at the bottom left, nothing else */
+  .s-logo .cover-logo { position:absolute; left:120px; top:112px; width:320px; }   /* 460 -> 320 (12/3 경석 "로고도 너무 큰 것 같다") */
+  .s-logo .cover-text { position:absolute; left:120px; bottom:104px; }
+  .s-logo .cover-text div { font-size:26px; line-height:36px; font-weight:400; color:var(--mute); }   /* 34 -> 26 (12/3 경석 "텍스트들 좀 더 줄여도") */
+  .s-logo .cover-text .name { font-weight:600; color:var(--ink); }
+  .logo-img { width:380px; }
+
+  /* the unit and its parts (12/3 경석 "선은 해야 얘가 뭔지를 알 거 아니야, 동그라미는 없애고, 그 부분을 가리키는 동그라미를 작게",
+     "상세 설명은 한번 클릭해야 나오게"): a small dot right on the part (measured on the film), a thin line out to the words at the
+     same height, right or left; on a click: the dot, the line, then the words, all by opacity (12/4); out again by opacity */
+  .co { position:absolute; width:0; height:0; }
+  /* 12/3 night (경석 "찍는 점들도 좀 투명하게, 선이랑, 너무 제품을 다 가리는 것 같아", "좀 더 길게, 설명이 좌우로 더 퍼지게"):
+     the dot and the line see-through, the words further out (CO_RIGHT / CO_LEFT) */
+  .co .dot { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:rgba(29,29,31,.45);
+             box-shadow:0 0 0 1.5px rgba(255,255,255,.55); opacity:0; }
+  .co .ln { position:absolute; top:-.75px; height:1.5px; background:rgba(110,110,115,.4); opacity:0; }
+  .co.r .ln { left:10px; }
+  .co.l .ln { right:10px; }
+  .co .ln.bent { height:auto; background:none; overflow:visible; }
+  .co .ln.bent polyline { fill:none; stroke:rgba(110,110,115,.4); stroke-width:1.5; stroke-linejoin:miter; }
+  .co .tx { position:absolute; top:-20px; width:520px; opacity:0; }
+  .co.l .tx { text-align:right; }
+  .co .tx b { display:block; font-size:32px; font-weight:600; line-height:40px; }
+  .co .tx span { display:block; font-size:22px; font-weight:400; color:var(--mute); line-height:1.3; margin-top:2px; }
+  .cos .co .dot, .cos .co .tx { transition:opacity .45s var(--ease); }
+  .cos.show .co .dot { opacity:1; transition-delay:var(--d, 0s); }
+  /* 12/4 경석 "선으로 지점할 때 좌우로 하지 말고 그냥 투명도 조절해서 띄우는 거": the line comes by opacity only (it used to draw out
+     from the dot) */
+  .cos .co .ln { transition:opacity .45s var(--ease); }
+  .cos.show .co .ln { opacity:1; transition-delay:calc(var(--d, 0s) + .15s); }
+  .cos.show .co .tx { opacity:1; transition-delay:calc(var(--d, 0s) + .5s); }
+  /* the words over the unit film (Ear Hook, Inside) on their click */
+  .say { position:absolute; left:0; right:0; top:84px; text-align:center; opacity:0; transition:opacity .6s var(--ease); }
+  .say.show { opacity:1; transition-delay:.3s; }
+
+  /* three ear hook sizes (12/3 경석 "이어후크를 입체적으로 말고 우리 패드처럼 위에서 바라본 그걸로, SML이 각각 몇 밀인지 밑에",
+     then "뭐가 56, 60, 64인지 길이가 나오게, 굳이 흰색 패드 할 필요 없잖아"): the pad's outlines (Figma 전시 계획 758:3,
+     form/code/outline_pad_v2.py) at true ratio, 2.2 px a point, straight on the slide, no plate. Paths and dimension lines are
+     the process page 04's (each hook turned so its end-to-end length stands up, a vertical dimension line on the open side with
+     extension lines to the two ends, ticks, the mm beside its middle). Each hook is placed by the hook itself, its dimension
+     hangs out to the right; all of it fades in at once, nothing drawn in */
+  .s-hooks .hk { position:absolute; bottom:300px; margin:0; transform:translateX(-50%); }
+  .s-hooks .hk svg { position:relative; display:block; overflow:visible; }
+  .s-hooks .hk path { fill:none; stroke:#8B95A1; stroke-width:.8; }
+  /* the drop (12/3 night 경석 "Inside에서 넘어갈 때 실물 후크 3개가 떨어지는 것처럼 바닥에 착지를 착착착 하고 그게 윤곽선으로 딱
+     바뀌는 것처럼"): the real hooks seen from above (stage/hook_top_S|M|L.webp, lined up on these outlines by
+     code/stage_hooks_top.py, true size, the outline 1.5 mm round them), each falls from above (bigger, a little turned, its
+     shadow far off and soft), lands with a small bounce, S, M, L 0.22 s apart; then the outlines take their place (a quick
+     cross-fade) and the lengths and letters come in. All by opacity and transform; the strip shows the end */
+  .s-hooks .real { position:absolute; left:-30.8px; top:-30.8px; right:-30.8px; bottom:-30.8px; }
+  .s-hooks .real img { position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+  .slide.on .real .hr { animation:hook-drop .62s calc(.5s + var(--i) * .22s) forwards; }
+  .slide.on .real .sh { animation:hook-shadow .62s calc(.5s + var(--i) * .22s) forwards; }
+  .slide.on .real { animation:hook-out .4s var(--ease) 2.15s forwards; }
+  @keyframes hook-drop {
+    0% { opacity:0; transform:scale(1.5) rotate(-8deg); animation-timing-function:cubic-bezier(.45,0,.85,.4); }
+    15% { opacity:1; }
+    76% { opacity:1; transform:scale(1) rotate(0deg); animation-timing-function:cubic-bezier(.2,.6,.4,1); }
+    88% { transform:scale(1.03) rotate(.4deg); animation-timing-function:cubic-bezier(.5,0,.8,.4); }
+    100% { opacity:1; transform:scale(1) rotate(0deg); }
+  }
+  @keyframes hook-shadow {
+    0% { opacity:0; transform:translate(-36px, 52px) scale(1.3); filter:blur(12px); animation-timing-function:cubic-bezier(.45,0,.85,.4); }
+    76% { opacity:1; transform:translate(-5px, 8px) scale(1); filter:blur(0); animation-timing-function:cubic-bezier(.2,.6,.4,1); }
+    88% { opacity:.85; transform:translate(-7px, 10px) scale(1.02); filter:blur(1px); animation-timing-function:cubic-bezier(.5,0,.8,.4); }
+    100% { opacity:1; transform:translate(-5px, 8px) scale(1); filter:blur(0); }
+  }
+  @keyframes hook-out { to { opacity:0; } }
+  .s-hooks .hk svg > path, .s-hooks .hk .dim, .s-hooks .hk figcaption { opacity:0; }
+  .slide.on .hk svg > path { animation:fade .4s var(--ease) 2.15s forwards; }
+  .slide.on .hk .dim, .slide.on .hk figcaption { animation:fade .6s var(--ease) 2.6s forwards; }
+  .s-hooks .hk .dim path { stroke:var(--ink); stroke-width:.6; }
+  .s-hooks .hk .dim .ex { stroke:#8B95A1; stroke-width:.45; }
+  .s-hooks .hk .dim text { font-size:12.5px; font-weight:600; fill:var(--ink); text-anchor:start; dominant-baseline:central; }
+  .s-hooks .hk figcaption { position:absolute; left:50%; top:100%; transform:translateX(-50%); margin-top:34px; text-align:center; white-space:nowrap; }
+  /* the letters (12/4 경석 "폰트 좀 작게, 다른 애들이랑 디자인 테마를 맞춰줘야지"): as the other slides' names (the unit's
+     part names, 32 semibold); 60 light before */
+  .s-hooks .hk figcaption { margin-top:26px; }
+  .s-hooks .hk figcaption b { display:block; font-size:32px; font-weight:600; line-height:40px; color:var(--ink); }
+
+  /* how the study went, U-BUS to Along (12/3 경석 "어떤 과정을 거쳐서 했는지 간략하게, 키워드 말고 좀 설명", then "유버스 slide를
+     없애고 스터디에 유버스 내용을 포함, 어디까지가 유버스랑 같이 했던 거고 어디 학회를 냈고, 이 포맷 그대로"): eight steps in two rows
+     of four, a thin rule, the number with whose it was (U-BUS or Along), the step, a line or two. Facts: the U-BUS paper (KSDS 2026:
+     3 method, 6 final design) and PROJ_UBUS notes. 12/4 경석 "페이퍼로 나온 게 아니니까": U-BUS was shown as a poster at the KSDS 2026
+     student conference (11/28), not published as a paper, so 07 = Conference Poster and the foot says poster.
+     12/4 경석 "제목 밑에 줄줄 쓰는 텍스트가 너무 길다, 키워드만": under each step only a few keywords, one line; the block sits lower,
+     in the middle of the space under the sub (the full sentences are in 99_archive/v3_along/stage-study-sentences_1204/) */
+  .s-study .steps { position:absolute; left:140px; right:140px; top:452px; display:grid; grid-template-columns:repeat(4, 1fr); column-gap:60px; row-gap:72px; }
+  .s-study .step { border-top:1.5px solid #D2D2D7; padding-top:22px; }
+  .s-study .step.along { border-top-color:var(--yellow); }
+  .s-study .step i { display:block; font-style:normal; font-size:22px; font-weight:500; color:var(--faint); }
+  .s-study .step i em { font-style:normal; color:var(--mute); margin-left:10px; }
+  .s-study .step b { display:block; font-size:32px; font-weight:600; line-height:42px; margin-top:6px; }
+  .s-study .step p { margin:10px 0 0; font-size:24px; font-weight:400; line-height:1.4; color:var(--mute); }
+
+  /* 7 of 7 (12/3 경석 "어떤 스트레스를 느꼈는지를 좀 더 자세히 설명하는 게 좋을 듯, PPT에는"): the number on top, the ride-along
+     photo at the left, at the right the three burdens the seven named (the U-BUS paper, finding 1), each in plain words and their own */
+  /* 12/4 evening: the photo is the whole slide, the three burdens side by side along its foot, white */
+  .s-7of7 .burdens { position:absolute; left:120px; right:120px; bottom:112px; display:grid; grid-template-columns:repeat(3, 1fr); gap:64px; align-items:start; }
+  .s-7of7 .burdens b { display:block; font-size:34px; font-weight:600; line-height:44px; color:#fff; }
+  .s-7of7 .burdens span { display:block; font-size:25px; font-weight:400; line-height:1.4; color:rgba(255,255,255,.72); margin-top:8px; }
+  .s-7of7 .burdens q { display:block; font-size:25px; font-weight:400; line-height:1.4; color:rgba(255,255,255,.92); margin-top:6px; quotes:"“" "”"; }
+
+  /* the app: the board 1 phones (12/2), the words at the left */
+  .s-app .copy { left:160px; width:760px; }
+  .s-app .note { font-size:30px; font-weight:400; color:var(--mute); line-height:1.4; margin-top:44px; }
+  .s-app .phw { position:absolute; width:367px; height:820px; filter:drop-shadow(0 40px 60px rgba(0,0,0,.18)); }
+  .s-app .phw.back { left:1000px; top:110px; }
+  .s-app .phw.front { left:1300px; top:200px; }
+  /* the tablet loop: the name and course sit small at the bottom right (12/4), where the front phone ended, so both phones
+     are 0.88 there, together, from (1330, 110): the front one now ends at about 911 of 1080. scale, not transform (.ani rises on transform) */
+  body.loop .s-app .phw { scale:.88; }
+  body.loop .s-app .phw.back { transform-origin:330px 0; }
+  body.loop .s-app .phw.front { transform-origin:30px -90px; }
+  /* the screens change inside the phones (12/4 경석 "휴대폰은 그대로 있고 그 안에서 화면이 바뀌는 걸 얘기했던 거"; the cards
+     coming out of the phones are in 99_archive/v3_along/stage-app-pop_1204/): each phone holds its screens as pictures of the
+     same phone at the same tilt (04_concept-board/code/render_mockups.py mockup_angle_01 · 02 · 03 · 05), so a dissolve
+     changes only the screen. Front Home <-> Route, back Plan <-> Re-plan, in turn (appView) */
+  .s-app .ph { position:absolute; left:0; top:0; height:820px; opacity:0; }
+  .s-app .ph.show { opacity:1; }
+  .s-app .ph.coming { z-index:1; transition:opacity .8s var(--ease); }
+
+  /* the system: the board 2 diagram on the light page; nodes and icons as the board's (Figma 985:618, icons exported
+     from it, web/stage/icons/), Unit for Product (words people read at the booth say unit) */
+  .s-system .top { top:60px; }
+  .s-system .head { font-size:80px; }
+  .sys-panel { position:absolute; left:360px; top:420px; width:1200px; height:320px; border-radius:40px; background:var(--card); }
+  .sys-tag { position:absolute; left:40px; top:-22px; height:46px; padding:0 22px; border-radius:23px; background:var(--bg); border:1.5px solid #D2D2D7;
+             display:flex; align-items:center; font-size:24px; font-weight:500; color:var(--mute); }
+  .node { position:absolute; width:150px; height:150px; margin:-75px 0 0 -75px; border-radius:50%; background:var(--node);
+          display:flex; align-items:center; justify-content:center; }
+  .node.ai { background:var(--yellow); }
+  .node.small { width:132px; height:132px; margin:-66px 0 0 -66px; }
+  .node img { display:block; }
+  .nlabel { position:absolute; transform:translateX(-50%); font-size:36px; font-weight:600; white-space:nowrap; }
+  .nlabel.side { transform:translateY(-50%); }
+  .alabel { position:absolute; font-size:24px; font-weight:500; color:#424245; white-space:nowrap; }
+  .alabel.c { transform:translateX(-50%); }
+  .alabel.r { transform:translateX(-100%); }
+  /* "Along System" comes last, closing round App, Along AI and Unit (12/3 경석 "제일 마지막에 이렇게 묶어지면서 나오면") */
+  .wrap { opacity:0; }
+  .slide.on .wrap { animation:wrap 1.1s var(--ease) forwards; animation-delay:var(--d, 0s); }
+  @keyframes wrap { from { opacity:0; transform:scale(1.07); } to { opacity:1; transform:none; } }
+  .sys-lines { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:visible; }
+  .sys-lines path { fill:none; stroke:var(--ink); stroke-width:2.5; }
+  .sys-lines path.dash { stroke-dasharray:9 8; }
+  /* the tablet loop: "Tap to start" sits at the bottom centre, where User was (12/4), so the diagram is 0.9 there, from
+     under the title (User's name now ends at about 927 of 1080) */
+  .sys-dia { position:absolute; inset:0; }
+  body.loop .sys-dia { transform:scale(.9); transform-origin:960px 160px; }
+
+  /* the close: the photo on the left half, the two lines and the logo centred on the right. The photo = the board 1 hero as on
+     the board, rings and camera view included (12/4, code/stage_close_hero.py) */
+  .half-photo { position:absolute; left:0; top:0; width:960px; height:1080px; overflow:hidden; }
+  .half-copy { position:absolute; left:960px; right:0; top:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .s-close .head { font-size:68px; }
+  .s-close .line1 { color:var(--mute); }
+  .s-close .logo-img { width:200px; margin-top:56px; }
+  /* 12/3 night 경석 "페이지에는 내 정보를 쫙, 내 링크드인, 내 웹사이트 QR, 연락처": under the logo, two QR codes (website,
+     LinkedIn; code/stage_images.py QRS) on small white cards, then the name, email and Instagram (as on the website's CV,
+     PROJ_Career 3_Website content/cv/cv.yaml) */
+  .s-close .half-copy { padding-bottom:96px; }
+  .s-close .contact { display:flex; align-items:flex-start; gap:36px; margin-top:96px; text-align:left; }
+  .s-close .qr { margin:0; text-align:center; }
+  .s-close .qr img { display:block; width:150px; height:150px; padding:18px; border-radius:18px; background:#fff; }
+  .s-close .qr figcaption { margin-top:12px; font-size:20px; font-weight:500; color:var(--mute); }
+  .s-close .who { padding-top:10px; }
+  .s-close .who b { display:block; font-size:30px; font-weight:600; line-height:38px; }
+  .s-close .who span { display:block; font-size:22px; font-weight:400; line-height:32px; color:var(--mute); margin-top:6px; }
+  .s-close .who span + span { margin-top:0; }
+  /* at the end: back to the first slide (12/3 경석 "다 끝나면 처음으로 돌아가기 버튼") */
+  .restart { position:absolute; left:1440px; bottom:64px; transform:translateX(-50%); height:60px; padding:0 30px; border-radius:30px; border:0;
+             background:rgba(0,0,0,.06); color:var(--ink); font:500 24px/1 "Along Pretendard", sans-serif; letter-spacing:-.03em;
+             display:flex; align-items:center; gap:12px; opacity:0; pointer-events:none; transition:opacity .6s var(--ease); cursor:pointer; }
+  .restart.show { opacity:1; pointer-events:auto; }
+  .restart:hover { background:rgba(0,0,0,.1); }
+  body.full .restart { cursor:none; }
+
+  /* ---------- live ---------- */
+  /* two sizes only (12/4 경석 "말풍선이랑 텍스트 크기 너무 큰 것 같은데, 텍스트 크기들, 말풍선들의 텍스트 크기는 다 맞춰줘야 돼,
+     어떤 건 크고 어떤 건 적으면 안 돼"): 28 for what is said or shown (the moment, every bubble line, the found tag, the camera's
+     note), 20 for the small words (a bubble's label and translation, the chip, Talk's phase). Before: 36, 34 / 30 (long), 34, 32 */
+  .s-live .moment { position:absolute; left:136px; top:72px; font-size:28px; font-weight:400; display:flex; gap:18px; align-items:baseline;
+                    transition:opacity .4s var(--ease); }
+  .s-live .moment b { color:var(--ink); font-weight:600; }
+  .s-live .moment span { color:var(--mute); }
+  .cam { position:absolute; left:136px; top:135px; width:1080px; height:810px; border-radius:40px; overflow:hidden; background:var(--cam); }
+  .cam img, .cam video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  /* without the unit's camera: the newest board photo of the moment, slowly closer (12/3, not the older step films) */
+  .cam img.still.go { animation:closer 22s linear forwards; }
+  @keyframes closer { from { transform:scale(1); } to { transform:scale(1.1); } }
+  .cam .wait { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:400; color:var(--mute); }
+  .cam .wait[hidden] { display:none; }
+  .chip { position:absolute; left:32px; top:30px; height:50px; padding:0 22px; border-radius:25px; background:rgba(0,0,0,.5); color:#fff;
+          backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); display:flex; align-items:center; gap:12px; font-size:20px; font-weight:500; }
+  .chip i { width:12px; height:12px; border-radius:50%; background:#FF453A; box-shadow:0 0 0 0 rgba(255,69,58,.6); animation:pulse 1.6s infinite; }
+  @keyframes pulse { 70% { box-shadow:0 0 0 12px rgba(255,69,58,0); } 100% { box-shadow:0 0 0 0 rgba(255,69,58,0); } }
+  .chip[hidden] { display:none; }
+
+  /* the bus "found" (staged): yellow corners in the middle of the camera and the tag under them (the bubbles are at the top, 12/3 night) */
+  .found { position:absolute; left:50%; top:50%; width:440px; height:330px; margin:-165px 0 0 -220px; opacity:0; transform:scale(1.25);
+           transition:opacity .35s var(--ease), transform .5s cubic-bezier(.2,.9,.3,1.2); pointer-events:none; }
+  .found.on { opacity:1; transform:none; }
+  .found i { position:absolute; width:70px; height:70px; border:7px solid var(--yellow); }
+  .found i:nth-child(1) { left:0; top:0; border-right:0; border-bottom:0; border-radius:22px 0 0 0; }
+  .found i:nth-child(2) { right:0; top:0; border-left:0; border-bottom:0; border-radius:0 22px 0 0; }
+  .found i:nth-child(3) { left:0; bottom:0; border-right:0; border-top:0; border-radius:0 0 0 22px; }
+  .found i:nth-child(4) { right:0; bottom:0; border-left:0; border-top:0; border-radius:0 0 22px 0; }
+  .found .tag { position:absolute; left:50%; bottom:-84px; transform:translateX(-50%); height:60px; padding:0 26px 0 18px; border-radius:30px;
+                background:var(--yellow); color:var(--yink); display:flex; align-items:center; gap:12px; font-size:28px; font-weight:600; white-space:nowrap; }
+
+  /* talk: what it is doing, at the foot of the camera (the bubbles took the top, 12/3 night) */
+  .phase { position:absolute; left:50%; bottom:36px; transform:translateX(-50%); height:52px; padding:0 26px; border-radius:26px; background:rgba(0,0,0,.55); color:#fff;
+           backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); display:flex; align-items:center; gap:14px; font-size:20px; font-weight:500;
+           opacity:0; transition:opacity .3s var(--ease); white-space:nowrap; }
+  .phase.on { opacity:1; }
+
+  /* the unit's words over the camera as on the tablet (12/3 경석 "음성 나오는 그런 것도 태블릿처럼 아이콘이랑 다 띄워줘야지, 말풍선
+     같은 거"): the tablet's white glass bubble (scenario.html .hs, white 55 %, blur) with its round sound icon, black with five
+     white bars that move while the unit speaks, light grey with dark bars for the bus speaker; a small label, then the words.
+     Your question (Talk) in the same bubble just above it, with the tablet's microphone. At the TOP of the camera view, centred
+     (12/3 night, 경석 "말풍선들은 다 위로, 화면 위에": as on the tablet), so the found tag moved under the corners and Talk's
+     Listening pill to the camera's foot; in and out by opacity only (your question's bubble takes no room until it comes) */
+  .bubs { position:absolute; left:48px; right:48px; top:40px; display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:none; }
+  #youb:not(.on) { display:none; }
+  #youb.on { animation:fade .4s var(--ease); }
+  .bub { display:flex; align-items:center; gap:16px; max-width:100%; padding:12px 30px 12px 12px; border-radius:40px; color:#191F28;
+         background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(24px) saturate(1.15); backdrop-filter:blur(24px) saturate(1.15);
+         box-shadow:inset 0 0 0 1px rgba(0,0,0,.06), 0 10px 40px rgba(0,0,0,.1); opacity:0; transition:opacity .4s var(--ease); }
+  .bub.on { opacity:1; }
+  .bub .wv { width:52px; height:52px; flex:none; border-radius:50%; background:#191F28; color:#fff; display:flex; align-items:center; justify-content:center; gap:4px; }
+  .bub .wv i { width:4px; height:22px; border-radius:3px; background:#fff; transform:scaleY(var(--h)); }
+  .bub .wv.ann, .bub .wv.mic { background:#F2F4F6; color:#191F28; } .bub .wv.ann i { background:#191F28; }
+  .bub.talking .wv i { animation:talk .45s ease-in-out infinite alternate; animation-delay:var(--d); }
+  @keyframes talk { from { transform:scaleY(calc(var(--h) * .4)); } to { transform:scaleY(var(--h)); } }
+  .bub .tx { display:flex; flex-direction:column; min-width:0; }
+  .bub .lab { font-size:20px; font-weight:500; line-height:26px; color:#6B7684; }
+  .bub .line { font-size:28px; font-weight:600; line-height:38px; }   /* every line this size (the smaller "long" size is gone) */
+  .bub .tr { font-size:20px; font-weight:400; line-height:28px; color:#6B7684; margin-top:2px; }
+  .bub .tr[hidden] { display:none; }
+  .bars { display:inline-flex; gap:5px; align-items:center; height:26px; }
+  .bars b { width:5px; height:8px; border-radius:3px; background:currentColor; }
+  .talking .bars b { animation:bar .9s var(--ease) infinite; }
+  .talking .bars b:nth-child(2) { animation-delay:.15s; } .talking .bars b:nth-child(3) { animation-delay:.3s; } .talking .bars b:nth-child(4) { animation-delay:.45s; }
+  @keyframes bar { 50% { height:26px; } }
+
+  /* the phone: the app board itself (stage_phone.js, the tablet's way), one screen shown */
+  .phonebox { position:absolute; left:1336px; top:70px; width:448px; height:940px; filter:drop-shadow(0 30px 50px rgba(0,0,0,.16)); }
+  .phonebox iframe { position:absolute; left:0; top:0; width:430px; height:902px; border:0; transform-origin:0 0; transform:scale(1.0421); background:transparent; }
+  body.full .phonebox iframe { pointer-events:none; }   /* no mouse on the screen; the real phone is the one to tap */
+
+  /* full screen only, for 경석: where the demo is (the remote has no screen). Very dim */
+  #where { position:fixed; right:14px; bottom:10px; font-size:13px; color:#D1D1D6; display:none; }
+  body.full #where { display:block; }
+
+  /* ---------- the strip (in a window only): every slide, like PowerPoint ---------- */
+  #strip { position:absolute; left:0; right:0; bottom:0; height:var(--strip); background:#161618; border-top:1px solid #2C2C2E;
+           display:flex; flex-direction:column; color:#AEAEB2; font-size:13px; user-select:none; }
+  body.full #strip { display:none; }
+  #strip .bar { display:flex; gap:24px; align-items:center; height:32px; padding:0 16px; flex:none; color:#8E8E93; }
+  #strip .bar b { color:#D1D1D6; font-weight:600; }
+  #strip .bar .grow { flex:1; }
+  #strip .bar button { height:24px; padding:0 12px; border-radius:12px; border:0; background:#2C2C2E; color:#F5F5F7; font:500 12px "Along Pretendard", sans-serif;
+                       letter-spacing:-.03em; cursor:pointer; }
+  #strip .bar button:hover { background:#3A3A3C; }
+  #strip #camkey.on, #strip #camkey.on b { color:#7CD992; }   /* C: the scenario shows the unit's real camera (12/4) */
+  /* Check camera (12/4 경석 "카메라 체크하는 버튼, 카메라 인디케이터 옆에"): the server asks the unit, finds it again if it must,
+     counts its frames for 3 s; the answer stays next to it a while */
+  #strip .bar #camcheck { background:#2C2C2E; }
+  #strip .bar #camres { color:#AEAEB2; white-space:nowrap; }
+  #strip .bar #camres.good { color:#7CD992; } #strip .bar #camres.slow { color:#FFD60A; } #strip .bar #camres.bad { color:#FF6B5E; }
+  /* the server and the unit's camera (12/4 경석 "단축키 되어 있는 데다가 서버랑 카메라랑 다 켜져 있는지 들어오는 인디케이터,
+     태블릿처럼"): the tablet's staff lights, green = on, yellow = connecting (it breathes), red = off */
+  #strip .lights { display:inline-flex; align-items:center; gap:14px; height:24px; padding:0 12px; border-radius:12px; background:#2C2C2E; color:#D1D1D6; }
+  #strip .lights span { display:inline-flex; align-items:center; gap:6px; }
+  #strip .lights i { width:7px; height:7px; border-radius:50%; background:#FF453A; transition:background .4s, box-shadow .4s; }
+  #strip .lights i.on { background:#30D158; box-shadow:0 0 6px rgba(48,209,88,.6); }
+  #strip .lights i.wait { background:#FFD60A; box-shadow:0 0 6px rgba(255,214,10,.5); animation:breathe 1.2s ease-in-out infinite; }
+  #strip .lights i.school { background:#FFD60A; box-shadow:0 0 6px rgba(255,214,10,.5); }  /* 12/9: video, but not over the booth hotspot */
+  @keyframes breathe { 50% { opacity:.4; } }
+  /* the phone's address: a click copies it (12/4 경석 "복사할 수 있게") */
+  #strip .bar #phoneurl { background:transparent; color:#8E8E93; padding:0 10px; }
+  #strip .bar #phoneurl:hover { background:#2C2C2E; color:#F5F5F7; }
+  #strip .bar #phoneurl.copied { color:#30D158; }
+  #thumbs { flex:1; display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; padding:4px 16px 10px; scrollbar-width:thin; scrollbar-color:#3A3A3C transparent; }
+  .thumb { flex:none; width:192px; cursor:pointer; }
+  .thumb .frame { position:relative; width:192px; height:108px; border-radius:6px; overflow:hidden; background:var(--bg); outline:2px solid transparent; outline-offset:2px; }
+  .thumb:hover .frame { outline-color:#48484A; }
+  .thumb.on .frame { outline-color:var(--yellow); }
+  .thumb .n { margin-top:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#8E8E93; }
+  .thumb.on .n { color:#F5F5F7; }
+  .thumb .n i { font-style:normal; color:#636366; margin-right:6px; }
+  .mini { position:absolute; left:0; top:0; width:1920px; height:1080px; transform:scale(.1); transform-origin:0 0; pointer-events:none; }
+  .mini .slide { opacity:1 !important; visibility:visible !important; }
+  .mini *, .mini *::before, .mini *::after { animation:none !important; transition:none !important; }
+  .mini .rise > *, .mini .ani, .mini .fade, .mini .wrap, .mini .cone { opacity:1 !important; transform:none !important; }
+  .mini .cos.show .co .dot, .mini .cos.show .co .tx, .mini .say.show { opacity:1 !important; }
+  .mini .cos.show .co .ln { opacity:1 !important; transform:none !important; }
+  .mini .media .zoom { transform:none !important; }
+  .mini .copy { transform:translateY(-50%) !important; }
+  .mini .restart { display:none !important; }
+  /* the booth tablet's first screen (?loop=1, 12/4): no strip, no counter, no Back to Start, no mouse */
+  body.loop #where, body.loop .restart { display:none !important; }
+  /* the loop on its own (?loop=1 not in the tablet's frame, 12/5): the laptop on Box A plays it full screen beside the
+     tablet (경석: the tablet shows only its three cards). The tablet's ad screen had the logo and the credits small in
+     the bottom corners: the same here, without "Tap to start", white on the dark slides. Sizes follow the screen height
+     (the tablet's sizes x 1.35: 800 -> 1080 px; 12/5 경석 "아주 조금 더 커도" -> about 1.15x again) */
+  #loopcred { display:none; }
+  body.solo #loopcred { display:block; position:fixed; z-index:5; pointer-events:none; color:var(--ink); }   /* box + --u from fit() */
+  #loopcred .c { position:absolute; bottom:calc(var(--u) * 59); display:flex; flex-direction:column; gap:calc(var(--u) * 6); }
+  #loopcred .l { left:calc(var(--u) * 38); align-items:flex-start; }
+  #loopcred .r { right:calc(var(--u) * 38); align-items:flex-end; }
+  #loopcred img { display:block; height:calc(var(--u) * 31); width:auto; margin-bottom:calc(var(--u) * 4); }
+  #loopcred b { font-size:calc(var(--u) * 21); line-height:1.5; font-weight:600; }
+  #loopcred span { font-size:calc(var(--u) * 18.5); line-height:1.5; font-weight:500; color:rgba(25,31,40,.55); transition:color .6s var(--ease); }
+  #loopcred .ondark, body.tone-dark #loopcred .onlight { display:none; }
+  body.tone-dark #loopcred .ondark { display:block; }
+  body.tone-dark #loopcred { color:#fff; text-shadow:0 1px 10px rgba(0,0,0,.35); }
+  body.tone-dark #loopcred span { color:rgba(255,255,255,.6); }
+  .mini .lens { opacity:1 !important; }
+  .mini .hk .real { display:none !important; } .mini .hk svg > path, .mini .hk .dim, .mini .hk figcaption { opacity:1 !important; }
+  .mini .media img, .mini .half-photo img { transform:none !important; }
+  .lt { position:absolute; inset:0; padding:10px 12px; background:#FFFFFF; display:flex; flex-direction:column; gap:4px; }
+  .lt .t { font-size:15px; font-weight:600; color:var(--ink); }
+  .lt .t span { color:var(--mute); font-weight:400; margin-left:6px; font-size:12px; }
+  .lt p { margin:0; font-size:11px; line-height:1.35; color:#3A3A3C; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .lt .live { position:absolute; right:8px; bottom:7px; font-size:10px; color:#FF453A; font-weight:700; }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage">
+  <section class="slide s-logo" id="s-logo">
+    <!-- the cover (12/3 경석 "첫 표지처럼 얼롱 로고 왼쪽 사이드 위에, 내 이름이랑 2026 PSSD, 공식 포스터에 텍스트 넣는 것처럼, 제품 그림
+         아예 다 빼버리고"): the logo with its yellow (brand/along_logo_lockup_yellow.svg), the board template's header lines -->
+    <img class="cover-logo fade" src="../brand/along_logo_lockup_yellow.svg" alt="Along">
+    <div class="cover-text rise"><div>13th Graduation Show</div><div>2026 Product Service System Design</div><div class="name">Kyeongseok Lee</div></div>
+  </section>
+
+  <section class="slide s-41 bleed" id="s-41">
+    <div class="photo"><div class="zoom"><img src="stage/bleed_41-stop.jpg?v=1204d" alt=""></div></div><div class="shade"></div>
+    <div class="top rise"><div class="big">41<em>min</em></div><div class="sub">between buses, weekday daytime in Ulsan.</div></div>
+    <div class="foot src fade" style="--d:.5s">Median gap, Ulsan city buses · U-BUS study (KSDS 2026)</div>
+  </section>
+
+  <!-- how the study went, U-BUS to Along (12/3 경석 "유버스 slide 없애고 스터디에 유버스 내용을 포함, 어디까지가 유버스랑 같이 했던
+       거고 어디 학회를 냈고, 이 포맷 그대로"): 01-07 U-BUS (the paper's steps, the paper), 08 Along -->
+  <section class="slide s-study" id="s-study">
+    <div class="top rise"><div class="head">From U-BUS to Along.</div><div class="sub">Along began as U-BUS, a transit assistant on the phone, studied in Ulsan.</div></div>
+    <div class="steps">
+      <div class="step fade" style="--d:.3s"><i>01<em>U-BUS</em></i><b>Interviews</b><p>7 bus users, 25–30 min each</p></div>
+      <div class="step fade" style="--d:.4s"><i>02<em>U-BUS</em></i><b>Prototype</b><p>Web app, live arrivals, re-planning</p></div>
+      <div class="step fade" style="--d:.5s"><i>03<em>U-BUS</em></i><b>Pilot Study</b><p>3 riders, own routes, thinking aloud</p></div>
+      <div class="step fade" style="--d:.6s"><i>04<em>U-BUS</em></i><b>Follow-up Interviews</b><p>2–5 days later, what helped</p></div>
+      <div class="step fade" style="--d:.7s"><i>05<em>U-BUS</em></i><b>Analysis</b><p>Four findings, what to change</p></div>
+      <div class="step fade" style="--d:.8s"><i>06<em>U-BUS</em></i><b>Final Design</b><p>Four screens, you decide</p></div>
+      <div class="step fade" style="--d:.9s"><i>07<em>U-BUS</em></i><b>Conference Poster</b><p>KSDS 2026, Nov 28</p></div>
+      <div class="step along fade" style="--d:1s"><i>08<em>Along</em></i><b>Along</b><p>Physical AI, same route engine</p></div>
+    </div>
+    <div class="foot src fade" style="--d:1.2s">U-BUS: A Proactive Nudge-based Transit Assistant Agent, poster at KSDS 2026</div>
+  </section>
+
+  <section class="slide s-7of7 bleed" id="s-7of7">
+    <div class="photo"><div class="zoom"><img src="stage/bleed_route.jpg" alt=""></div></div><div class="shade deep"></div>
+    <div class="top rise"><div class="big">7<em>of 7</em></div><div class="sub">bus users rated transfer stress 7–9 out of 10.</div></div>
+    <div class="burdens">
+      <div class="fade" style="--d:.5s"><b>Watching All the Time</b><span>Checking the whole way that the transfer still works.</span><q>I have to keep looking at it.</q></div>
+      <div class="fade" style="--d:.7s"><b>Recalculating When Plans Break</b><span>Searching stop by stop while the best bus may pass.</span><q>Working it out, tapping through routes, is a huge burden.</q></div>
+      <div class="fade" style="--d:.9s"><b>Regretting the Choice</b><span>Doubting the choice even after making it.</span><q>Even the best option might be one I regret.</q></div>
+    </div>
+    <div class="foot src fade" style="--d:1.1s">Interviews with 7 bus users in Ulsan · U-BUS study (KSDS 2026)</div>
+  </section>
+
+  <!-- the camera (12/4 경석 "7 of 7 다음에, 이런 상황적 맥락을 컴퓨터가 이해할 수 있도록 했다라는 슬라이드. 카메라 부분만 크게 한 다음에,
+       카메라 안으로 빨려 들어가는 애니메이션, 그 다음에 Along이 딱 뜨면"): the film's first frame held, close on the unit's camera;
+       the next click fades the words and plays the film into the lens to black, then the page goes on to Along by itself.
+       Second take, the same day (경석 "카메라를 정면에서, 제품까지 안 나와도, 카메라만 중간에 떡하니, 깔끔하게, 흑백 배경, 그 안으로 슉";
+       "WWDC 스타일로 멘트도 간략하게"): only the camera straight on, on black, one short line, no second line
+       (along_light.html ?shot=lensin, record_light.py lensin, stage_images.py film_lens.mp4).
+       Third take, 12/4: the way in is drawn by the page (CSS .s-sees, lensGo); fourth: a new still, dead centre (lens_front.jpg); fifth: the film again, from that still -->
+  <section class="slide s-sees" id="s-sees">
+    <div class="lens"><video id="lensfilm" src="stage/film_lens.mp4?v=1204c" muted playsinline preload="auto"></video><img id="lensstill" src="stage/lens_front.jpg" alt=""></div>
+    <div class="top rise"><div class="head">AI That Sees the Situation.</div></div>
+  </section>
+
+  <!-- the product (12/3 경석 "어두워졌다가 제품 나오는 샷만 강조, 텍스트랑 떨어지게"): only the reveal, under the words -->
+  <section class="slide s-product" id="s-product">
+    <video class="film below" data-src="stage/film_reveal.mp4?v=1204d" data-play="once" poster="stage/film_reveal_first.jpg?v=1204d" muted playsinline preload="auto"></video>
+    <div class="top rise"><div class="head" style="font-size:120px">Along</div><div class="sub">Your Personal Transit Guide</div></div>
+  </section>
+
+  <!-- what it is, before trying it (12/3 경석 "시스템 구조라든지 유닛의 형태, 앱 이런 게 좀 더 앞으로 나와야 돼"): the board's own
+       words (board 1 design notes, board 2 diagram), the unit's parts in the tablet's process page 04 words -->
+  <!-- 12/4 evening: the board 1 hero as the whole slide (bleed_ear.jpg, code/stage_close_hero.py: the board's rings on it), the
+       board's cone drawn here in the board's own units (Figma 985:171) so it still opens out from the lens -->
+  <section class="slide s-ear bleed" id="s-ear">
+    <div class="photo"><div class="zoom"><img src="stage/bleed_ear.jpg" alt="">
+      <svg viewBox="0 1019.7 7016 3946.5" preserveAspectRatio="xMidYMid slice"><defs>
+        <linearGradient id="conegrad" x1="2922" y1="1800.9" x2="5736.2" y2="1800.9" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FFE070" stop-opacity="0.46"/><stop offset="0.35" stop-color="#FFE070" stop-opacity="0.26"/>
+          <stop offset="0.75" stop-color="#FFE070" stop-opacity="0.15"/><stop offset="1" stop-color="#FFE070" stop-opacity="0"/></linearGradient>
+        <filter id="coneblur" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+        <path class="cone" style="transform-origin:2922px 2488.2px" d="M2922 2488.2 L7086.7 1113.6 L7114 1678.8 Z" fill="url(#conegrad)" filter="url(#coneblur)"/></svg></div></div>
+    <div class="shade"></div>
+    <div class="top rise"><div class="head">In Front of the Ear.</div><div class="sub">The camera turns with your head. Bone conduction keeps the ear open.</div></div>
+  </section>
+
+  <!-- the unit, one flow (12/3 경석 "더 유닛부터 인사이드까지 제품이 계속 회전하고 옮겨 다니면서, 하나의 흐름으로"): one film
+       (along_light.html ?shot=unitflow) the page plays hold to hold, a click each: the touch side -> its parts' names -> turns to
+       the skin side -> Bone Conduction -> turns on to the hook end, the hook comes off (Ear Hook) -> back on, the shell clears (Inside) -->
+  <section class="slide s-unit" id="s-unit">
+    <video class="film" id="flowfilm" data-src="stage/film_unitflow.mp4" poster="stage/film_unitflow_touch.jpg" muted playsinline preload="auto"></video>
+    <div class="cos touch" id="co-touch"></div>
+    <div class="cos skin" id="co-skin"></div>
+    <div class="cos hook" id="co-hook"></div>
+    <div class="cos inside" id="co-inside"></div>
+    <!-- 12/3 night 경석 "더 유닛 나오는 것도 그 위에 제목을 띄워주기는 해야 될 듯, 텅 비니까 어색, 각각에 맞는 제목, 바깥쪽, 안쪽
+         이런 식으로도": the outer side (touch and parts) and the skin side ("Inner" would read like the later "Inside.") -->
+    <div class="say touch" id="say-touch"><div class="head">Outer Side.</div><div class="sub">The side that faces out, toward where you look.</div></div>
+    <div class="say skin" id="say-skin"><div class="head">Skin Side.</div><div class="sub">The side that rests on your skin, in front of the ear.</div></div>
+    <div class="say hook" id="say-hook"><div class="head">Magnet Joint.</div><div class="sub">The ear hook and the unit come apart and snap back on magnets.</div></div>
+    <div class="say inside" id="say-inside"><div class="head">Inside.</div></div>
+  </section>
+
+  <section class="slide s-hooks" id="s-hooks">
+    <div class="top rise">
+      <div class="head">Three Ear Hook Sizes.</div>
+      <div class="sub">Size M fits the average ear length, about 65 mm across 631 Korean adults.</div>
+    </div>
+    <figure class="hk" style="left:500px; --i:0"><div class="real"><img class="sh" src="stage/hook_top_S_shadow.webp" alt=""><img class="hr" src="stage/hook_top_S.webp" alt=""></div><svg width="176.9" height="371.6" viewBox="0 0 80.4 168.9"><path d="M 36.4 6.6 L 41.4 4.6 L 47.4 2.4 L 56.5 0.5 L 61.9 0.0 L 65.0 0.7 L 67.4 2.4 L 69.1 4.7 L 69.6 6.8 L 69.4 16.3 L 69.5 19.8 L 69.0 25.6 L 68.6 27.3 L 67.9 28.8 L 66.9 30.0 L 65.8 31.0 L 64.2 31.8 L 62.2 32.3 L 52.6 32.6 L 47.6 31.4 L 44.9 31.6 L 43.0 32.1 L 41.2 33.2 L 37.0 36.6 L 34.7 39.0 L 32.4 42.1 L 29.9 46.5 L 28.3 50.3 L 27.2 54.0 L 26.4 57.4 L 25.9 61.6 L 25.6 66.0 L 26.0 74.6 L 26.8 79.5 L 28.7 87.9 L 30.2 93.1 L 31.0 95.3 L 35.2 105.2 L 38.4 111.1 L 42.2 117.2 L 46.1 122.5 L 51.1 128.3 L 56.2 133.1 L 61.1 136.6 L 63.1 137.4 L 67.1 138.3 L 69.9 139.0 L 73.8 140.9 L 75.5 142.3 L 77.1 144.2 L 78.9 147.1 L 79.7 150.3 L 79.9 153.0 L 79.3 157.0 L 78.1 160.1 L 75.9 163.4 L 73.7 165.5 L 70.5 167.3 L 67.2 168.3 L 63.6 168.4 L 60.7 167.7 L 58.0 166.6 L 45.3 159.8 L 39.3 155.1 L 34.8 151.0 L 30.4 146.4 L 25.2 140.0 L 20.3 132.7 L 17.2 127.4 L 12.5 117.8 L 7.9 106.7 L 5.1 98.6 L 3.4 92.6 L 1.5 83.9 L 0.8 79.3 L 0.0 71.4 L 0.0 65.2 L 0.5 58.2 L 1.3 52.1 L 2.4 47.4 L 4.5 40.9 L 6.2 36.7 L 9.5 30.5 L 11.7 26.9 L 14.6 23.1 L 18.0 19.2 L 21.7 15.7 L 25.0 13.0 L 30.2 9.7 L 36.4 6.6 Z"/><g class="dim"><path class="ex" d="M67.8 4.2 L90.3 4.2"/><path class="ex" d="M67.8 164.2 L90.3 164.2"/><path d="M87.3 4.2 L87.3 164.2"/><path d="M83.8 4.2 L90.8 4.2"/><path d="M83.8 164.2 L90.8 164.2"/><text x="94.3" y="84.2">56 mm</text></g></svg>
+      <figcaption><b>S</b></figcaption></figure>
+    <figure class="hk" style="left:900px; --i:1"><div class="real"><img class="sh" src="stage/hook_top_M_shadow.webp" alt=""><img class="hr" src="stage/hook_top_M.webp" alt=""></div><svg width="184.8" height="394.9" viewBox="0 0 84.0 179.5"><path d="M 41.5 5.8 L 49.3 2.9 L 54.3 1.7 L 60.4 0.6 L 66.3 0.0 L 69.1 0.6 L 71.1 1.9 L 72.6 3.7 L 73.3 5.1 L 73.8 7.0 L 73.8 13.0 L 73.6 15.2 L 73.9 19.5 L 73.7 20.8 L 72.7 26.6 L 72.3 27.9 L 71.4 29.4 L 70.0 30.8 L 68.2 31.9 L 66.0 32.4 L 56.5 32.7 L 52.7 31.5 L 51.3 31.2 L 49.6 31.2 L 47.9 31.5 L 43.7 33.4 L 39.2 36.6 L 35.6 40.6 L 32.6 44.7 L 30.7 48.1 L 28.4 53.3 L 27.3 56.9 L 26.4 61.7 L 25.7 70.6 L 26.0 78.0 L 26.7 83.6 L 28.7 93.3 L 30.8 100.3 L 34.1 108.7 L 35.4 111.4 L 38.9 118.4 L 42.4 124.0 L 46.2 129.6 L 51.7 136.3 L 55.5 140.1 L 59.5 143.6 L 62.5 145.9 L 64.5 147.2 L 66.3 147.8 L 73.7 149.8 L 77.0 151.2 L 79.4 153.2 L 81.2 155.3 L 82.1 157.0 L 83.3 160.7 L 83.5 163.9 L 83.1 167.1 L 81.9 170.2 L 79.7 173.7 L 77.0 176.3 L 73.8 178.0 L 71.2 178.8 L 67.6 179.0 L 64.1 178.2 L 61.6 177.3 L 57.6 174.9 L 52.7 172.6 L 48.7 170.3 L 43.6 166.6 L 39.0 162.7 L 34.3 158.1 L 28.5 151.4 L 24.7 145.9 L 20.0 138.6 L 15.7 130.8 L 12.8 124.4 L 8.0 112.7 L 4.9 103.4 L 2.5 94.2 L 1.1 86.8 L 0.2 78.7 L 0.0 72.0 L 0.2 65.8 L 0.5 60.8 L 1.8 53.1 L 2.9 49.1 L 4.9 42.9 L 6.7 38.7 L 10.1 32.2 L 12.2 29.0 L 16.1 23.8 L 20.5 19.1 L 25.0 15.1 L 30.4 11.3 L 37.4 7.6 L 41.5 5.8 Z"/><g class="dim"><path class="ex" d="M71.3 4.3 L93.8 4.3"/><path class="ex" d="M71.3 174.8 L93.8 174.8"/><path d="M90.8 4.3 L90.8 174.8"/><path d="M87.3 4.3 L94.3 4.3"/><path d="M87.3 174.8 L94.3 174.8"/><text x="97.8" y="89.5">60 mm</text></g></svg>
+      <figcaption><b>M</b></figcaption></figure>
+    <figure class="hk" style="left:1300px; --i:2"><div class="real"><img class="sh" src="stage/hook_top_L_shadow.webp" alt=""><img class="hr" src="stage/hook_top_L.webp" alt=""></div><svg width="194.3" height="418.0" viewBox="0 0 88.3 190.0"><path d="M 40.7 7.3 L 46.6 4.8 L 52.3 2.9 L 60.1 1.0 L 63.4 0.5 L 68.6 0.0 L 70.6 0.1 L 72.1 0.6 L 74.9 2.4 L 76.3 4.2 L 77.3 6.8 L 77.5 9.3 L 77.4 16.3 L 77.6 19.8 L 77.0 22.9 L 76.5 24.4 L 74.2 28.9 L 73.5 29.9 L 71.9 31.2 L 70.3 32.1 L 68.4 32.5 L 66.4 32.7 L 60.8 32.8 L 59.3 32.6 L 55.9 31.3 L 53.4 31.0 L 49.0 32.1 L 46.2 33.4 L 43.5 35.0 L 38.5 39.3 L 35.9 42.3 L 34.1 44.8 L 31.9 48.4 L 30.4 51.4 L 28.2 57.1 L 27.0 61.1 L 26.1 66.6 L 25.6 74.0 L 25.7 76.9 L 26.3 85.3 L 26.7 87.8 L 27.8 93.9 L 30.3 103.4 L 32.4 109.5 L 36.3 118.9 L 38.8 123.6 L 43.5 131.6 L 49.4 140.2 L 54.5 146.0 L 58.0 149.5 L 62.3 153.3 L 66.0 156.1 L 68.0 157.3 L 70.4 158.3 L 75.6 159.4 L 78.8 160.4 L 81.3 161.6 L 83.6 163.6 L 85.5 165.8 L 86.4 167.4 L 87.5 171.1 L 87.8 174.3 L 87.4 177.2 L 85.9 181.4 L 84.1 184.2 L 81.3 186.7 L 78.6 188.4 L 75.6 189.3 L 72.0 189.5 L 69.7 189.1 L 68.3 188.7 L 66.0 187.7 L 59.4 184.2 L 56.7 183.0 L 51.3 179.9 L 45.7 175.8 L 39.6 170.5 L 33.8 164.2 L 29.9 159.5 L 24.8 152.1 L 19.6 143.6 L 13.6 131.5 L 8.9 120.0 L 6.4 113.3 L 3.3 102.3 L 1.4 93.2 L 0.7 88.1 L 0.1 78.1 L 0.0 74.0 L 0.7 63.3 L 1.8 56.7 L 3.0 51.4 L 4.9 45.9 L 7.3 40.3 L 10.9 33.4 L 13.3 29.7 L 16.6 25.4 L 21.9 19.7 L 26.4 15.7 L 31.1 12.4 L 35.6 9.8 L 40.7 7.3 Z"/><g class="dim"><path class="ex" d="M75.7 4.2 L98.2 4.2"/><path class="ex" d="M75.7 185.3 L98.2 185.3"/><path d="M95.2 4.2 L95.2 185.3"/><path d="M91.7 4.2 L98.7 4.2"/><path d="M91.7 185.3 L98.7 185.3"/><text x="102.2" y="94.7">64 mm</text></g></svg>
+      <figcaption><b>L</b></figcaption></figure>
+  </section>
+
+  <section class="slide s-app" id="s-app">
+    <div class="phw back ani" style="--d:.25s" data-phone="plan"><img class="ph show" src="stage/app_plan.webp" alt=""><img class="ph" src="stage/app_replan.webp" alt=""></div>
+    <div class="phw front ani" style="--d:.4s" data-phone="home"><img class="ph show" src="stage/app_home.webp" alt=""><img class="ph" src="stage/app_route.webp" alt=""></div>
+    <div class="copy rise">
+      <div class="head">Along Can Plan.</div>
+      <div class="sub">Your day, with the buses between.</div>
+      <div class="note">Add plans on the phone.<br>Answer on the unit. The plan updates.</div>
+    </div>
+  </section>
+
+  <section class="slide s-system" id="s-system">
+    <div class="top rise"><div class="head">App and Unit Share One AI.</div></div>
+    <div class="sys-dia">
+    <div class="sys-panel wrap" style="--d:2.7s"><div class="sys-tag">Along System</div></div>
+    <svg class="sys-lines" viewBox="0 0 1920 1080">
+      <defs><marker id="ah" viewBox="0 0 20 20" refX="17" refY="10" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M3 3 L17 10 L3 17" fill="none" stroke="#1D1D1F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+      <g class="fade" style="--d:.9s"><path d="M650 545 H870" marker-end="url(#ah)"/><path d="M870 577 H650" marker-end="url(#ah)"/></g>
+      <g class="fade" style="--d:1.3s"><path d="M1050 545 H1270" marker-end="url(#ah)"/><path d="M1270 577 H1050" marker-end="url(#ah)"/></g>
+      <g class="fade" style="--d:1.7s"><path d="M944 334 V466" marker-end="url(#ah)"/><path class="dash" d="M976 466 V334" marker-end="url(#ah)"/></g>
+      <g class="fade" style="--d:2.1s">
+        <path d="M541 760 V912 H874" marker-end="url(#ah)"/><path d="M874 848 H578 V762" marker-end="url(#ah)"/>
+        <path d="M1046 848 H1342 V762" marker-end="url(#ah)"/><path d="M1379 760 V912 H1046" marker-end="url(#ah)"/></g>
+    </svg>
+    <!-- nodes: the board's icons as they are (Figma 985:621 · 626 · 632 · 636 · 643 exported, 12/3 경석 "피그마에 있던 거 그대로"),
+         at the board's icon-to-circle size (248 / 420; the bus 176 / 300) -->
+    <div class="node fade" style="left:560px; top:560px; --d:.4s"><img src="stage/icons/app.svg" width="89" height="89" alt=""></div>
+    <div class="node ai fade" style="left:960px; top:560px; --d:.4s"><img src="stage/icons/ai.svg" width="84" height="81" alt=""></div>
+    <div class="node fade" style="left:1360px; top:560px; --d:.4s"><img src="stage/icons/unit.svg" width="89" height="89" alt=""></div>
+    <div class="node small fade" style="left:960px; top:250px; --d:1.7s"><img src="stage/icons/bus.svg" width="77" height="77" alt=""></div>
+    <div class="node fade" style="left:960px; top:880px; --d:2.1s"><img src="stage/icons/user.svg" width="89" height="89" alt=""></div>
+    <!-- names -->
+    <div class="nlabel fade" style="left:560px; top:652px; --d:.4s">App</div>
+    <div class="nlabel fade" style="left:960px; top:652px; --d:.4s">Along AI</div>
+    <div class="nlabel fade" style="left:1360px; top:652px; --d:.4s">Unit</div>
+    <div class="nlabel side fade" style="left:1046px; top:250px; --d:1.7s">Transit Data</div>
+    <div class="nlabel fade" style="left:960px; top:968px; --d:2.1s">User</div>
+    <!-- what goes along each arrow (the board's words) -->
+    <div class="alabel c fade" style="left:760px; top:500px; --d:.9s">Plans</div>
+    <div class="alabel c fade" style="left:760px; top:590px; --d:.9s">Routes, summary</div>
+    <div class="alabel c fade" style="left:1160px; top:500px; --d:1.3s">Alerts, choices</div>
+    <div class="alabel c fade" style="left:1160px; top:590px; --d:1.3s">Bus seen, stop heard</div>
+    <div class="alabel r fade" style="left:924px; top:382px; --d:1.7s">Location, crowding</div>
+    <div class="alabel fade" style="left:996px; top:382px; --d:1.7s">Users waiting</div>
+    <div class="alabel c fade" style="left:726px; top:806px; --d:2.1s">New plans</div>
+    <div class="alabel c fade" style="left:708px; top:922px; --d:2.1s">Day view</div>
+    <div class="alabel c fade" style="left:1194px; top:806px; --d:2.1s">Touch</div>
+    <div class="alabel c fade" style="left:1212px; top:922px; --d:2.1s">Voice</div>
+    </div>
+  </section>
+
+  <section class="slide s-try" id="s-try">
+    <div class="black fade"></div>
+    <div class="head fade" style="--d:.9s">Let’s try it live.</div></section>
+
+  <section class="slide s-live" id="s-live">
+    <div class="moment" id="moment"><b id="mtime"></b><span id="mplace"></span></div>
+    <div class="cam" id="cam">
+      <video id="camfilm" muted playsinline loop></video>
+      <img id="camstill" class="still" alt="">
+      <img id="camimg" alt="">
+      <div class="wait" id="camwait" hidden>The camera isn’t connected</div>
+      <div class="chip" id="livechip" hidden><i></i>Live · Unit camera</div>
+      <div class="found" id="found"><i></i><i></i><i></i><i></i>
+        <div class="tag"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bus 1115</div></div>
+      <div class="phase" id="phase"><span class="bars"><b></b><b></b><b></b><b></b></span><span id="phasetext"></span></div>
+      <div class="bubs">
+        <div class="bub" id="youb"><span class="wv mic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span class="tx"><span class="lab">You asked</span><span class="line" id="you"></span></span></div>
+        <div class="bub" id="cap"><span class="wv" id="capwv"></span>
+          <span class="tx"><span class="lab" id="who"></span><span class="line" id="said"></span><span class="tr" id="tr" hidden></span></span></div>
+      </div>
+    </div>
+    <div class="phonebox" id="phonebox"><iframe id="app" title="Along app"></iframe></div>
+  </section>
+
+  <section class="slide s-close" id="s-close">
+    <div class="half-photo fade"><img src="stage/card_close.jpg" alt=""></div>
+    <div class="half-copy rise">
+      <div class="head line1">AI pays the attention.</div>
+      <div class="head">You make the decisions.</div>
+      <div><img class="logo-img" src="../brand/along_logo_lockup_yellow.svg" alt="Along"></div>
+      <div class="contact">
+        <figure class="qr"><img src="stage/qr_website.svg" alt=""><figcaption>Website</figcaption></figure>
+        <figure class="qr"><img src="stage/qr_linkedin.svg" alt=""><figcaption>LinkedIn</figcaption></figure>
+        <div class="who"><b>Kyeongseok Lee</b><span style="text-wrap:balance">Department of Human-Centered Design and Technology, UNIST</span><span>lks020305@gmail.com</span><span>Instagram @isomerlee</span></div>
+      </div>
+    </div>
+    <button class="restart" id="restart" type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Back to Start</button>
+  </section>
+</div></div>
+<div id="where"></div>
+<div id="loopcred" aria-hidden="true">
+  <div class="c l"><img class="onlight" src="../brand/along_logo_lockup_yellow.svg" alt="" draggable="false"><img class="ondark" src="../brand/along_logo_lockup_dark.svg" alt="" draggable="false"><span>Your Personal Transit Guide</span></div>
+  <div class="c r"><b>Kyeongseok Lee</b><span>2026 Product Service System Design</span></div>
+</div>
+
+<div id="strip">
+  <div class="bar"><span><b>→</b> Space · click: next</span><span><b>←</b> back</span><span><b>B</b> talk (on Talk)</span><span><b>F</b> full screen</span><span id="camkey"><b>C</b> real camera (live)</span>
+    <span class="lights" title="Camera: green = on the booth hotspot · yellow = on another Wi-Fi · red = no video"><span><i id="srvdot" class="wait"></i>Server</span><span><i id="camdot"></i>Camera</span></span><button id="camcheck" type="button" title="Ask the unit, find it again if needed, count its frames">Check camera</button><span id="camres"></span>
+    <span class="grow"></span><button id="phoneurl" type="button" title="Click to copy" hidden></button><button id="fullbtn" type="button">Full Screen (F)</button></div>
+  <div id="thumbs"></div>
+</div>
+
+<script src="stage_phone.js"></script>
+<script>
+/* ---------- the running order: one remote click = one beat ----------
+   The live lines are the tablet scenario's own (web/scenario.html STEPS, English, staff wording), so the voices are the
+   same files (voice-cache/). screen = the app board's screen number, scene = its setScene (1-6, "live").
+   phone (keynote beats) = the screen the real phone shows then (00 = the app's first screen).
+   unit (the unit slide, one film) = the hold it stops at: touch -> names -> skin (the bone-conduction words come on their own) -> hook -> inside (UNIT_AT). */
+const ANNOUNCE = "다음 정류장은 울산과학기술원입니다.";
+const BEATS = [
+  { slide:"s-logo", name:"Along" },
+  { slide:"s-41", name:"41 min" },
+  { slide:"s-study", name:"The Study" },
+  { slide:"s-7of7", name:"7 of 7" },
+  { slide:"s-sees", name:"The Camera" },
+  { slide:"s-product", name:"Product Film" },
+  { slide:"s-ear", name:"In Front of the Ear" },
+  { slide:"s-unit", unit:"touch", name:"The Unit" },
+  { slide:"s-unit", unit:"names", name:"The Unit · Parts" },
+  { slide:"s-unit", unit:"skin", name:"The Unit · Bone Conduction" },
+  { slide:"s-unit", unit:"hook", name:"Ear Hook" },
+  { slide:"s-unit", unit:"inside", name:"Inside" },
+  { slide:"s-hooks", name:"Ear Hook Sizes" },
+  { slide:"s-app", name:"The App", phone:"02" },
+  { slide:"s-system", name:"System", phone:"01" },
+  { slide:"s-try", name:"Try It Live" },
+  { live:true, time:"8:40", place:"Morning, at home", screen:"01", scene:1,
+    say:"Good morning. You have three plans today. Leave at 9:40, no need to rush." },
+  { live:true, time:"9:47", place:"At the stop", screen:"03", scene:2,
+    say:"I'll watch for the 1115. Just look around." },
+  { live:true, time:"9:47", place:"At the stop", screen:"03", scene:2, found:true,
+    say:"Here it comes. That's your 1115, hop on." },
+  { live:true, time:"10:11", place:"On the bus", screen:"04", scene:3, announce:ANNOUNCE, tr:"Next stop: UNIST.",
+    say:"Almost there. Your stop is next, so press the bell." },
+  { live:true, time:"12:22", place:"Missed the bus", screen:"05", scene:4, cue:".cta.violet",
+    say:"You missed the 1115. That's okay, I found another way. The 60 still gets you to the dentist on time. Shall we take it?" },
+  { live:true, time:"12:22", place:"Missed the bus", screen:"05", scene:4, tap:".cta.violet",
+    say:"Great, the 60 it is. You'll reach the dentist at 12:56, right on time." },
+  { live:true, time:"16:36", place:"Between plans", screen:"06", scene:5,
+    say:"You have 46 minutes free. Grab a coffee and relax. I'll call you at 17:15." },
+  { live:true, time:"17:15", place:"Between plans", screen:"06", scene:5,
+    ff:{ from:"16:36", to:"17:15", now:[16.6, 17.25], free:[46, 7], sub:"Go for the 1115 at 17:22", call:"Calling you now" },
+    say:"Time to head out. The 1115 at 17:22 gets you there with time to spare." },
+  { live:true, time:"21:05", place:"Evening, at home", screen:"07", scene:6,
+    say:"Four moves today, all on time. Nice work today. Rest well." },
+  // talk (real): the evening at home goes on (12/3 경석 "ask along anything 말고 evening at home 영상 그대로")
+  { live:true, talk:true, time:"21:05", place:"Evening, at home", screen:"01", scene:"live", name:"Talk (real)" },
+  { slide:"s-close", name:"Close" },
+];
+// the unit's parts: the dot right on the part, on the unit film (1920 x 1080 at 0, 0), measured on its frames (the lens's
+// dark centre, between the two microphone holes, the touch plate's middle, the hook's middle line, the pad's middle);
+// which side the words go. The skin side's ring comes on its own click
+// 12/3 night: the touch and skin holds made smaller and lower like the hook's and inside's (경석 "더 유닛 나오는 것도 그 위에
+// 제목을"), so their spots moved with the parts (along_light.html &probe=0.25,7.4 before and after, x 0.897 about each part)
+const CALLOUTS = {
+  touch: [
+    { x:1139, y:475, ty:428, side:"r", name:"Camera", line:"Looks where you look." },
+    { x:1139, y:548, side:"r", name:"Microphone", line:"Hears the bus and the stop announcements." },
+    { x:1063, y:640, ty:668, side:"r", name:"Touch Plate", line:"Tap for yes, hold for no." },
+    { x:816, y:629, side:"l", name:"Ear Hook", line:"Holds it on your ear." },
+  ],
+  skin: [
+    { x:829, y:757, side:"l", name:"Bone Conduction", line:"Speaks on the skin side. Your ear stays open." },
+  ],
+  // the hook off (12/3 경석 "이어후크 부분이랑 유닛 부분이랑 자석으로 분리된다, 후크랑 유닛도 마찬가지로 설명 띄워주면"): on the
+  // hook's middle line and the unit's body, on the film's hook hold (12.5 s); they come once the film stops there
+  hook: [
+    { x:658, y:650, side:"l", name:"Ear Hook", line:"Holds it on your ear. S, M or L." },
+    { x:1212, y:600, side:"r", name:"Unit", line:"Camera, touch plate and bone conduction." },
+  ],
+  // what is in it, on the see-through hold (17.4 s), measured on that frame (12/5 경석 "인사이드 파트도 설명 더 들어가도 될 듯,
+  // 선으로 잇는 거"): all four to the right, far enough apart that the words need no bend
+  inside: [
+    { x:1105, y:483, side:"r", name:"Camera Module", line:"Behind the lens, facing where you look." },
+    { x:1088, y:575, side:"r", name:"Board", line:"Wi-Fi, the AI link and the touch sensing." },
+    { x:1035, y:665, side:"r", name:"Battery", line:"Runs along the inner wall." },
+    { x:1070, y:762, side:"r", name:"Bone Conduction Driver", line:"Presses on the pad, in front of the ear." },
+  ],
+};
+const CO_RIGHT = 1400, CO_LEFT = 520;   // where the words start (right side) / end (left side)
+// 12/4 경석 "카메라랑 마이크로폰이랑 너무 가깝다, 간격을 다들 좀 가질 수 있도록 텍스트를 배치": the dots stay on the parts, the
+// words of a callout may sit higher or lower (ty, the name's middle); its line goes out level from the dot, turns at a
+// right angle, runs straight up or down, turns again and runs level into the words (Camera up, Touch Plate down,
+// Microphone level between them; 12/4 경석 "대각선으로 선 나오게 하지 마, 무조건 직각으로 꺾이게")
+// 12/5 경석 "선 같은 거 중간에서 말고 제품에서 꺾이도록": the turn is BEND_OUT px out from the dot, next to the part, not
+// halfway across the slide (it used to be a fixed x = 1230, about the middle of the gap)
+const BEND_OUT = 52;
+// the unit film's holds (s): the page plays on to the next one on a click and stops there (along_light.html unitflow)
+const UNIT_AT = { touch:0.25, names:0.25, skin:7.4, hook:12.5, inside:17.4 };
+// Bone Conduction's words come on their own as soon as the effect shows (12/3 night 경석 "골전도 효과 뜨고 나서 바로 그 텍스트
+// 나오게"; before, one more click): in the film the pad goes smoked 3.3-3.9 s and the first sound ring starts 4.1 s (along_light.html unitflow)
+const BONE_FX_AT = 4.25;
+const UNIT_POSE = { touch:"touch", names:"touch", skin:"skin", bone:"skin", hook:"hook", inside:"inside" };
+// when the camera isn't there (rehearsing without the unit): the newest board photo of that moment (12/1-12/2), or the
+// tablet's step film where that is the current one (3, 5, 6; 12/3 경석 "옛날 영상들 다 갖다 버리고")
+// 12/4 (경석 "발표 자료에도 다 영상 바꿔"): 1, 2 and 4 have new Vizcom films now (the tablet's), so every moment is a film; the
+// three photos (live_0928 / 0947 / 1221.jpg) are gone. Steps 3 and 4 play once, then from LIVE_FROM s on (the bell is not
+// pressed again, the bus does not come back), as on the tablet (scenario.html ONCE_FROM)
+// 9:47 (12/4 경석 "at the stop 영상 조금 내려줘, 위에 말풍선 나오는 거 있으니까, 축소도"): its own film, the whole 4:3 Vizcom
+// frame (code/vizcom_film.py --size 1080x810, step2_stage.mp4): the face sits lower, under the bubbles, and more of the stop shows
+const LIVE_MEDIA = { 1:{ film:"step1_entryway.mp4" }, 2:{ film:"step2_stage.mp4" }, 3:{ film:"step3_bus.mp4" }, 4:{ film:"step4_road.mp4" },
+                     5:{ film:"step5_cafe.mp4" }, 6:{ film:"step6_evening.mp4" }, live:{ film:"step6_evening.mp4" } };
+const LIVE_FROM = { "step3_bus.mp4": 6.0, "step4_road.mp4": 6.0 };
+const FILM_V = "1208b";  // = scenario.html FILM_V: the step films are the tablet's (web/media)
+/* ---------- ?loop=1: the booth tablet's first screen (12/4) ----------
+   경석 "태블릿 제일 첫 화면을 프레젠테이션에 썼던 그 흐름을 그대로, 부품 설명이라던지, 무한루프" (the talk in front of the
+   professors is not happening): scenario.html's attract screen shows this page in a frame. The keynote beats play by
+   themselves (no live demo, no Try It Live), then from the start again, for ever. Only the product: 경석 "컨텍스트샷이랑
+   유저스터디 이런건 안 넣어도 됨, 그냥 제품 설명하는거만" (12/4), so no 41 min, The Study, 7 of 7, In Front of the Ear
+   (the photo at the stop) or Close (the photo, the contacts: those are on the process page's end); no cover either (경석
+   "그 로고랑 밑에 설명 있는 텍스트 그 페이지 없애"), so it starts at The Camera. Each beat holds LOOP_HOLD s
+   (the unit's beats from when the film stops at their hold; the camera: then into the lens, the film moves on by itself).
+   Nothing goes to the server (no stage sync to the phones), no strip, no app phone; a tap belongs to the tablet page
+   (the frame takes no taps). The tablet's "Tap to start" turns white on the dark slides (postMessage stage-tone) */
+const LOOP = new URLSearchParams(location.search).has("loop");
+const LOOP_SKIP = new Set(["s-logo", "s-41", "s-study", "s-7of7", "s-ear", "s-try", "s-close"]);
+const LOOP_AT = BEATS.map((b, i) => i).filter(i => !BEATS[i].live && !LOOP_SKIP.has(BEATS[i].slide));
+// 12/5 경석 "조금만 더 빠르게" -> "더 빨리 돌아도 될 듯, 특히 제품 설명 파트": the holds are shorter again and the loop runs the
+// unit film at LOOP_RATE (the slide still shows every stop, it just turns faster). Inside holds longer now: four names to read.
+// About 71 s a round -> about 51 s.
+const LOOP_HOLD = { "s-sees":2.2, "s-product":4.5,
+                    touch:1.8, names:3.6, skin:2.4, hook:2.8, inside:4.5, "s-hooks":4.2, "s-app":6.5, "s-system":5 };
+const LOOP_RATE = 1.35;
+const LOOP_DARK = new Set(["s-sees", "s-product"]);
+if (LOOP) document.body.classList.add("loop", "full");
+// on its own (12/5: the laptop on Box A, not in the tablet's frame): the credits in the corners (#loopcred), and only
+// its clock moves it on (a visitor's click or key on the laptop doesn't break the loop; F = full screen)
+const SOLO = LOOP && window.parent === window;
+if (SOLO) document.body.classList.add("solo");
+
+const $ = id => document.getElementById(id);
+let at = -1, timers = [], cameraOn = false;
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+
+/* ---------- the unit's callouts ---------- */
+for (const view of ["touch", "skin", "hook", "inside"]) CALLOUTS[view].forEach((c, i) => {
+  const el = document.createElement("div");
+  el.className = "co " + c.side;
+  el.style.cssText = `left:${c.x}px; top:${c.y}px; --d:${(i * .15).toFixed(2)}s`;
+  const len = c.side === "r" ? CO_RIGHT - c.x - 36 : c.x - CO_LEFT - 36;
+  const dy = c.ty === undefined ? 0 : c.ty - c.y;   // only right-side callouts move their words (ty)
+  let ln = `<i class="ln" style="width:${len}px"></i>`;
+  if (dy) {
+    // the svg runs from the dot out to the words; on the left side it is pinned by its right edge, so the dot is at x = len
+    const h = Math.abs(dy), y0 = (dy < 0 ? h : 0) + 1;
+    const near = c.side === "r" ? BEND_OUT : len - BEND_OUT;          // the turn, right next to the part
+    const x0 = c.side === "r" ? 0 : len, x1 = c.side === "r" ? len : 0;
+    ln = `<svg class="ln bent" width="${len}" height="${h + 2}" style="top:${Math.min(0, dy) - 1}px" viewBox="0 0 ${len} ${h + 2}" aria-hidden="true">`
+       + `<polyline points="${x0},${y0} ${near},${y0} ${near},${y0 + dy} ${x1},${y0 + dy}"/></svg>`;
+  }
+  el.innerHTML = `<i class="dot"></i>${ln}`
+    + `<div class="tx" style="${c.side === "r" ? `left:${CO_RIGHT - c.x}px` : `right:${c.x - CO_LEFT}px`}; top:${dy - 20}px"><b>${c.name}</b><span>${c.line}</span></div>`;
+  $("co-" + view).appendChild(el);
+});
+
+/* ---------- the stage, as large as the space allows (in a window: above the strip) ---------- */
+function fit() {
+  document.body.classList.toggle("full", LOOP || !!document.fullscreenElement);
+  // 16 : 9 always, the rest black (12/5 경석). Only inside the tablet's frame does the loop fill its 5:3 screen
+  // (about 60 px off each side), since there a band would read as part of the booth.
+  const v = $("view"), fill = LOOP && !SOLO;
+  const k = (fill ? Math.max : Math.min)(v.clientWidth / 1920, v.clientHeight / 1080);
+  const ox = (v.clientWidth - 1920 * k) / 2, oy = (v.clientHeight - 1080 * k) / 2;
+  $("stage").style.transform = `translate(${ox}px, ${oy}px) scale(${k})`;
+  const cr = $("loopcred");
+  if (cr) {
+    cr.style.left = ox + "px"; cr.style.top = oy + "px";
+    cr.style.width = 1920 * k + "px"; cr.style.height = 1080 * k + "px";
+    cr.style.setProperty("--u", k + "px");
+  }
+}
+addEventListener("resize", fit);
+document.addEventListener("fullscreenchange", fit);
+fit();
+function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+
+/* ---------- the strip: every beat as a small picture, click to go there ---------- */
+function buildStrip() {
+  const row = $("thumbs");
+  BEATS.forEach((b, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb"; t.dataset.i = i;
+    const fr = document.createElement("div"); fr.className = "frame";
+    if (b.live) {
+      const said = b.talk ? "A real question to Along (B), answered with live bus info." : b.say;
+      fr.innerHTML = `<div class="lt"><div class="t">${b.time || "Now"}<span>${b.place}</span></div><p></p>${b.talk ? `<div class="live">REAL</div>` : ""}</div>`;
+      fr.querySelector("p").textContent = said;
+    } else {
+      const mini = document.createElement("div"); mini.className = "mini";
+      const clone = $(b.slide).cloneNode(true);
+      clone.removeAttribute("id"); clone.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+      // the films stay their poster here (the first frame; the skin side and the films that hold their end: the last)
+      clone.querySelectorAll("video").forEach(v => {
+        v.removeAttribute("data-src"); v.preload = "none";
+        if (v.dataset.play === "once") v.poster = v.poster.replace("_first", "_last");
+        if (b.unit) v.poster = `stage/film_unitflow_${UNIT_POSE[b.unit]}.jpg`;
+      });
+      if (b.unit) {
+        clone.querySelector(".cos.touch").classList.toggle("show", b.unit === "names");
+        clone.querySelector(".cos.skin").classList.toggle("show", b.unit === "skin");
+        clone.querySelector(".cos.hook").classList.toggle("show", b.unit === "hook");
+        clone.querySelector(".say.touch").classList.toggle("show", b.unit === "touch" || b.unit === "names");
+        clone.querySelector(".say.skin").classList.toggle("show", b.unit === "skin");
+        clone.querySelector(".say.hook").classList.toggle("show", b.unit === "hook");
+        clone.querySelector(".say.inside").classList.toggle("show", b.unit === "inside");
+      }
+      mini.appendChild(clone); fr.appendChild(mini);
+    }
+    const n = document.createElement("div"); n.className = "n";
+    n.innerHTML = `<i>${i + 1}</i>`; n.append(b.name || (b.found ? `${b.time} Bus Found` : b.tap ? `${b.time} Tap Yes` : b.ff ? `${b.time} Time to Go` : `${b.time} ${b.place}`));
+    t.append(fr, n);
+    t.addEventListener("click", e => { e.stopPropagation(); go(i); });
+    row.appendChild(t);
+  });
+}
+if (!LOOP) buildStrip();
+// the real films load only now, so the strip's copies above never fetch them
+document.querySelectorAll("#stage video[data-src]").forEach(v => { v.src = v.dataset.src; });
+function markStrip() {
+  document.querySelectorAll(".thumb").forEach(t => t.classList.toggle("on", Number(t.dataset.i) === at));
+  const on = document.querySelector(".thumb.on");
+  if (on && !document.fullscreenElement) {
+    const row = $("thumbs"), l = on.offsetLeft - row.clientWidth / 2 + on.clientWidth / 2;
+    row.scrollTo({ left:l, behavior:"smooth" });
+  }
+}
+
+/* ---------- the server: voices, the announcement, talk, the real phone ---------- */
+let ws, seq = 0, lastStage = null, lostAt = 0, phoneUrl = "";
+const pending = {};
+function send(m) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; } return false; }
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => {
+    lostAt = 0; $("srvdot").className = "on";
+    send({ type:"prepare", lines:[ANNOUNCE, ...BEATS.filter(b => b.say).map(b => b.say)] });
+    if (lastStage) send(lastStage);
+    if (BEATS[at] && BEATS[at].talk) sendFree();
+  };
+  ws.onclose = () => {   // tried again every 1.5 s: yellow for the first 8 s, then red (the tablet's)
+    if (!lostAt) lostAt = Date.now();
+    const w = Date.now() - lostAt < 8000 ? "wait" : "";
+    $("srvdot").className = w; $("camdot").className = "";
+    setTimeout(connect, 1500);
+  };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "say") onSay(m);
+    else if (m.type === "announce" && m.by === "stage") playAnnouncement(m);
+    else if (m.type === "assist") onAssist(m);
+    else if (m.type === "stage_cmd" && m.cmd === "next" && BEATS[at] && BEATS[at].cue) go(at + 1);  // "Take bus 60" on the real phone
+  };
+}
+if (!LOOP) connect();
+async function checkCamera() {
+  try {
+    const s = await (await fetch("/status", { cache:"no-store" })).json();
+    cameraOn = !!s.camera;
+    // the camera light (the tablet's): green = frames now; yellow = the server is finding the board (its first 30 s, or
+    // frames stopped under 20 s ago); red = no camera
+    // 12/9 (경석): green = video over the booth hotspot, yellow = video over another Wi-Fi (school), red = no video
+    $("camdot").className = s.camera ? (s.hotspot ? "on" : "school") : "";
+    if (s.phone_url && s.phone_url !== phoneUrl) { phoneUrl = s.phone_url; showPhoneUrl(); }
+  } catch (e) { cameraOn = false; $("camdot").className = ""; }
+  if (BEATS[at] && BEATS[at].live) showCam();
+}
+function showPhoneUrl(copied) {
+  const b = $("phoneurl");
+  b.hidden = !phoneUrl; b.classList.toggle("copied", !!copied);
+  b.textContent = (copied ? "Copied  " : "Phone  ") + phoneUrl;
+}
+$("phoneurl").addEventListener("click", async e => {   // the phone's address to the clipboard (localhost counts as secure)
+  e.currentTarget.blur();
+  if (!phoneUrl) return;
+  try { await navigator.clipboard.writeText(phoneUrl); }
+  catch (err) { const t = document.createElement("textarea"); t.value = phoneUrl; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  showPhoneUrl(true); clearTimeout(showPhoneUrl.t); showPhoneUrl.t = setTimeout(() => showPhoneUrl(), 1600);
+});
+setInterval(checkCamera, 3000); checkCamera();
+
+/* ---------- voice ---------- */
+let player = null, annPlayer = null;
+const estimate = t => 1200 + t.length * 75;
+function once(f) { let d = false; return () => { if (!d) { d = true; f && f(); } }; }
+function stopVoice() {
+  for (const p of [player, annPlayer]) if (p) { p.onended = p.onerror = null; p.pause(); }
+  player = annPlayer = null; speechSynthesis.cancel(); talking(false);
+}
+function play(text, audio, done) {
+  done = once(done);
+  setTimeout(done, estimate(text) * 2 + 3000);
+  stopVoice();
+  const browser = () => { const u = new SpeechSynthesisUtterance(text); u.lang = /[가-힣]/.test(text) ? "ko-KR" : "en-US"; u.onend = u.onerror = done; speechSynthesis.speak(u); };
+  if (!audio) return browser();
+  player = new Audio(audio); player.onended = done; player.onerror = browser;
+  player.play().catch(browser);
+}
+function talking(on) { $("cap").classList.toggle("talking", !!on); }
+// the bubble (the tablet's): the unit ("From the unit", black icon) or the bus speaker (light icon)
+const BARS = [.45, .75, 1, .7, .4].map((h, i) => `<i style="--h:${h};--d:${-i * 0.13}s"></i>`).join("");
+$("capwv").innerHTML = BARS;
+function caption(who, text, unit, tr) {
+  $("capwv").classList.toggle("ann", !unit);
+  $("who").textContent = unit ? "From the unit" : who;
+  $("said").textContent = text;
+  $("tr").hidden = !tr; $("tr").textContent = tr || "";
+  $("cap").classList.add("on");
+}
+// a unit line: through the server (the same mp3 as the tablet), shown as it starts
+function sayLine(text, after) {
+  const tag = "stage-" + (++seq), beat = at;
+  pending[tag] = m => { if (at !== beat) return; speak(m.say, m.audio, after); };
+  if (!send({ type:"say", text, tag, why:"무대 화면" })) { delete pending[tag]; speak(text, null, after); }
+}
+function speak(text, audio, after) {
+  caption("Along", text, true); talking(true);
+  play(text, audio, () => { talking(false); after && after(); });
+}
+function onSay(m) {
+  const tag = m.tag || "";
+  if (tag in pending) { const f = pending[tag]; delete pending[tag]; return f(m); }
+  if (tag === "assist" && asking) {  // the answer to a real question
+    asking = false; phase(null);
+    speak(m.say, m.audio);
+  }
+}
+function playAnnouncement(m) {  // the bus speaker, in Korean (a Korean bus), then the unit's line
+  const beat = at, b = BEATS[at];
+  caption("Bus announcement", m.text, false, b.tr);
+  const next = once(() => { if (at === beat) later(() => sayLine(b.say), 600); });
+  setTimeout(next, 9000);
+  if (!m.audio) return next();
+  annPlayer = new Audio(m.audio); annPlayer.onended = next; annPlayer.play().catch(next);
+}
+
+/* ---------- talk (real: the unit's microphone, or this laptop's when the unit isn't there) ---------- */
+let asking = false, slow = null, rec = null;
+function sendFree() { send({ type:"scene", step:0, free:true, lang:"en", watch:{}, context:{} }); }
+function phase(text) {
+  clearTimeout(slow);
+  $("phase").classList.toggle("on", !!text);
+  if (text) $("phasetext").textContent = text;
+}
+function talk() {
+  const b = BEATS[at];
+  if (!b || !b.talk || asking) return;
+  stopVoice();
+  asking = true; $("youb").classList.remove("on"); $("cap").classList.remove("on");
+  sendFree();
+  if (cameraOn) { phase("Listening"); send({ type:"ask" }); }
+  else { phase("Listening"); recordQuestion(); }
+  setTimeout(() => { if (asking) { asking = false; phase(null); } }, 45000);  // nothing came back: ready again
+}
+function onAssist(m) {
+  if (!asking) return;
+  if (m.phase === "listening") phase("Listening");
+  if (m.phase === "thinking") { phase("Thinking"); slow = setTimeout(() => phase("Thinking · one moment"), 8000); }
+  if (m.phase === "looking") phase("Checking live bus info");
+  if (m.phase === "done" && m.heard) { $("you").textContent = "“" + m.heard + "”"; $("youb").classList.add("on"); }
+}
+// the laptop's microphone: until 2 s of quiet after speech (at most 12 s), as a 16 kHz WAV (the tablet's way)
+async function recordQuestion() {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+  catch (e) { asking = false; phase("The microphone isn’t available"); return later(() => phase(null), 4000); }
+  const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [], t0 = performance.now();
+  let floor = 0, nFloor = 0, spoke = 0, lastLoud = 0, done = false;
+  const finish = keep => {
+    if (done) return; done = true; rec = null;
+    try { proc.disconnect(); src.disconnect(); } catch (e) {}
+    stream.getTracks().forEach(t => t.stop()); ctx.close();
+    if (!keep) return;
+    if (!spoke) { asking = false; phase("I didn’t catch that. Try again"); return later(() => phase(null), 4000); }
+    phase("Thinking"); send({ type:"ask_audio", wav: toWav(chunks, ctx.sampleRate) });
+  };
+  rec = { stop: () => finish(false) };
+  proc.onaudioprocess = e => {
+    const d = e.inputBuffer.getChannelData(0), now = performance.now();
+    chunks.push(new Float32Array(d));
+    let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+    const rms = Math.sqrt(sum / d.length);
+    if (now - t0 < 350) { floor += rms; nFloor++; return; }
+    const thr = Math.max(0.015, (nFloor ? floor / nFloor : 0) * 3);
+    if (rms > thr) { if (!spoke) spoke = now; lastLoud = now; }
+    if ((spoke && now - lastLoud > 2000) || now - t0 > 12000 || (!spoke && now - t0 > 8000)) finish(true);
+  };
+  src.connect(proc); proc.connect(ctx.destination);
+}
+function toWav(chunks, rate) {
+  const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n);
+  let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  const r = rate / 16000, m = Math.floor(n / r), pcm = new Int16Array(m);
+  for (let i = 0; i < m; i++) {
+    const a = Math.floor(i * r), b = Math.min(n, Math.max(a + 1, Math.floor((i + 1) * r)));
+    let v = 0; for (let j = a; j < b; j++) v += all[j];
+    pcm[i] = Math.max(-1, Math.min(1, v / (b - a))) * 32767;
+  }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(buf), w = (p, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(p + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt "); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  const bytes = new Uint8Array(buf); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/* ---------- the moment's film, or the unit's real camera only when asked (C) ----------
+   Talk always shows the evening at home (12/3 경석): the question goes to the microphone, the camera isn't needed.
+   12/4 (경석 "메인 발표자료에 시나리오 파트에 자꾸 실제 카메라 화면 나오는 에러 해결"): the scenario always plays its films,
+   also with the unit connected; C turns the unit's real camera on (and off) in its place, for as long as it is wanted */
+let realCam = false;
+function showCam() {
+  const b = BEATS[at], img = $("camimg"), film = $("camfilm"), still = $("camstill");
+  const live = realCam && cameraOn && !b.talk;
+  $("livechip").hidden = !live;
+  $("camwait").hidden = true;
+  if (live) {
+    if (!img.getAttribute("src")) img.src = "/camera.mjpg?t=" + Date.now();
+    img.hidden = false; film.hidden = true; film.pause(); still.hidden = true;
+    return;
+  }
+  img.removeAttribute("src"); img.hidden = true;
+  const m = LIVE_MEDIA[b.scene] || LIVE_MEDIA.live;
+  if (m.img) {
+    const want = "stage/" + m.img;
+    if (still.getAttribute("src") !== want) { still.src = want; still.classList.remove("go"); void still.offsetWidth; still.classList.add("go"); }
+    still.hidden = false; film.hidden = true; film.pause();
+  } else {
+    const want = "media/" + m.film + "?v=" + FILM_V;
+    if (film.getAttribute("src") !== want) { film.loop = !(m.film in LIVE_FROM); film.dataset.name = m.film; film.setAttribute("src", want); }
+    film.hidden = false; still.hidden = true; film.play().catch(() => {});
+  }
+}
+function hideCam() { $("camimg").removeAttribute("src"); $("camfilm").pause(); }
+$("camfilm").addEventListener("ended", function () {  // steps 3 and 4: again from LIVE_FROM (12/4)
+  const from = LIVE_FROM[this.dataset.name];
+  if (from == null || this.hidden) return;
+  try { this.currentTime = from; } catch (e) {}
+  this.play().catch(() => {});
+});
+
+/* ---------- the films on the keynote slides ---------- */
+function films(id, b, was) {
+  if (id === "s-sees") lensView();
+  document.querySelectorAll("#stage > .slide video.film").forEach(v => {
+    const mine = v.closest(".slide").id === id;
+    if (!mine) { v.pause(); return; }
+    if (v.id === "flowfilm") return unitView(v, b, was);
+    v.loop = v.dataset.play === "loop";
+    if (was && was.slide === id) return;   // the same slide again: let it run
+    try { v.currentTime = 0; } catch (e) {}
+    v.play().catch(() => {});
+  });
+}
+// the camera (12/4, fifth take): arriving (any way): black, then the lens, dead centre, then the words (CSS); nothing moves.
+// The next click (lensGo): the words fade and the film plays from its first frame (= the still), straight into the lens with
+// motion blur, to black, then Along by itself. A click while it runs goes on at once; a film that cannot play goes on too
+let lensRun = 0;
+function lensView() {
+  ++lensRun;
+  $("s-sees").classList.remove("going");
+  const f = $("lensfilm");
+  f.pause(); f.onended = null;
+  try { f.currentTime = 0; } catch (e) {}
+  $("lensstill").classList.remove("off");
+}
+function lensGo() {
+  const s = $("s-sees");
+  if (s.classList.contains("going")) return go(at + 1);
+  const run = ++lensRun, i = at, f = $("lensfilm");
+  s.classList.add("going");
+  const onward = () => { if (run === lensRun && at === i) go(i + 1); };
+  const shown = () => { if (run === lensRun) $("lensstill").classList.add("off"); };
+  f.onended = onward;
+  try { f.currentTime = 0; } catch (e) {}
+  if (f.requestVideoFrameCallback) f.requestVideoFrameCallback(shown); else f.addEventListener("playing", shown, { once:true });
+  const p = f.play();
+  if (p) p.catch(onward);
+}
+// the unit, one film: one click on from the hold before plays on to this hold and stops there; arriving any other way
+// (back, the strip, a jump) shows this hold at once. The names, Bone Conduction and the words come and go by opacity
+let flowRun = 0;
+// Inside's words wait until the hook is back on (12/3 경석 "인사이드는 자석이 붙고 난 다음에 떠야 돼"): in the film the
+// magnet takes the hook 12.8-13.6 s and the small rebound ends 13.95 s (along_light.html unitflow). Until then Magnet Joint stays
+const HOOK_ON_AT = 13.95;
+function unitView(v, b, was) {
+  const T = UNIT_AT[b.unit], run = ++flowRun;
+  const from = was && was.slide === "s-unit" && BEATS.indexOf(was) === at - 1 ? UNIT_AT[was.unit] : null;
+  const wait = b.unit === "inside" && from !== null && from < HOOK_ON_AT;   // played on from the hook: words after the snap
+  const inside = on => { $("say-hook").classList.toggle("show", !on); $("say-inside").classList.toggle("show", on); };
+  $("co-touch").classList.toggle("show", b.unit === "names");
+  $("co-skin").classList.remove("show");   // the bone-conduction words: once the film shows the effect (BONE_FX_AT) or holds on it
+  $("say-touch").classList.toggle("show", b.unit === "touch" || b.unit === "names");
+  $("say-skin").classList.toggle("show", b.unit === "skin");
+  $("say-hook").classList.toggle("show", b.unit === "hook" || wait);
+  $("say-inside").classList.toggle("show", b.unit === "inside" && !wait);
+  $("co-hook").classList.remove("show");   // the hook's and the unit's names: once the film holds with the hook off
+  $("co-inside").classList.remove("show");   // what is in it: once the film holds on the see-through
+  const hold = () => { if (run !== flowRun) return; v.pause(); try { v.currentTime = T; } catch (e) {} $("co-hook").classList.toggle("show", b.unit === "hook"); $("co-skin").classList.toggle("show", b.unit === "skin"); $("co-inside").classList.toggle("show", b.unit === "inside"); if (wait) inside(true);
+                       if (LOOP) later(loopNext, LOOP_HOLD[b.unit] * 1000); };
+  if (from === null || from >= T) { if (v.readyState >= 1) hold(); else v.addEventListener("loadedmetadata", hold, { once:true }); return; }
+  // a click before the last hold was reached: it just plays on through, no jump back
+  try { if (v.currentTime > T + 0.05) v.currentTime = from; } catch (e) {}
+  v.playbackRate = LOOP ? LOOP_RATE : 1;
+  v.play().catch(() => {});
+  const watch = () => {
+    if (run !== flowRun || v.paused) return;
+    if (wait && v.currentTime >= HOOK_ON_AT && !$("say-inside").classList.contains("show")) inside(true);
+    if (b.unit === "skin" && v.currentTime >= BONE_FX_AT) $("co-skin").classList.add("show");
+    if (v.currentTime >= T - 0.02 || v.ended) return hold();
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+}
+
+/* ---------- the phone on the monitor (and, through the server, the real one) ---------- */
+const PH = LOOP ? { show() {}, press() {}, fastForward() {}, FF_MS:0 }   // the loop has no live beats: no app board to load
+                : AlongPhone($("app"), { frame:true, onCue: () => go(at + 1) });
+function phoneState(b) {
+  if (b.live) return { screen:b.screen, scene:b.scene, cue:b.cue || null, tap:b.tap || null, ff:b.ff || null };
+  return { screen:b.phone || "00", scene:1 };
+}
+
+/* ---------- the dissolve (CSS .slide): the one coming in on top, the one going kept whole until it is covered ---------- */
+function showSlide(id) {
+  document.querySelectorAll("#stage > .slide").forEach(s => {
+    if (s.id === id) { clearTimeout(s.leaveTimer); s.classList.remove("leaving"); s.classList.add("on"); return; }
+    if (!s.classList.contains("on") || s.classList.contains("leaving")) return;
+    s.classList.add("leaving");
+    s.leaveTimer = setTimeout(() => s.classList.remove("on", "leaving"), 850);   // not later(): a quick next click must not keep it
+  });
+}
+
+/* ---------- Along Can Plan: the screens change inside the phones (12/4) ----------
+   The phones stay; in turn one of them dissolves to its next screen (the same phone at the same tilt, only the screen
+   differs): front Home -> Route, back Plan -> Re-plan, front Route -> Home, back Re-plan -> Plan, over and over */
+const APP_TURNS = ["home", "plan"], SCREEN_START = 2.0, SCREEN_EVERY = 2.6, SCREEN_FADE = 0.8;   // seconds
+let appRun = 0;
+// on: from the first screens; off: only stop (the slide dissolves away as it is)
+function appView(on) {
+  const run = ++appRun;
+  if (!on) return;
+  const phones = APP_TURNS.map(n => [...document.querySelectorAll(`#s-app .phw[data-phone="${n}"] .ph`)]);
+  phones.forEach(ims => ims.forEach((im, j) => { im.classList.remove("coming"); im.classList.toggle("show", j === 0); }));
+  const wait = (secs, f) => setTimeout(() => { if (run === appRun) f(); }, secs * 1000);
+  const turn = k => {
+    const ims = phones[k % phones.length], cur = ims.findIndex(x => x.classList.contains("show")), nxt = ims[(cur + 1) % ims.length];
+    nxt.classList.add("coming");   // on top, fading in; the one under it goes once it is covered
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (run === appRun) nxt.classList.add("show"); }));
+    wait(SCREEN_FADE + .05, () => { ims[cur].classList.remove("show"); nxt.classList.remove("coming"); });
+    wait(SCREEN_EVERY, () => turn(k + 1));
+  };
+  wait(SCREEN_START, () => turn(0));
+}
+
+/* ---------- going to a beat ---------- */
+function go(i) {
+  i = Math.max(0, Math.min(BEATS.length - 1, i));
+  timers.forEach(clearTimeout); timers = [];
+  stopVoice(); phase(null); asking = false; if (rec) rec.stop();
+  for (const k in pending) delete pending[k];
+  const b = BEATS[i], was = BEATS[at];
+  at = i;
+  const id = b.live ? "s-live" : b.slide;
+  showSlide(id);
+  if (!(was && (was.live ? "s-live" : was.slide) === id)) appView(id === "s-app");   // the app slide's screens: from the start when it comes in
+  $("where").textContent = `${i + 1} / ${BEATS.length}`;
+  markStrip();
+  films(id, b, was);
+  $("restart").classList.remove("show"); if (id === "s-close") later(() => $("restart").classList.add("show"), 2500);
+  // the phones: this one, and the real one through the server
+  const ps = phoneState(b), instant = !(was && was.live);
+  PH.show(ps, instant);
+  if (ps.tap) PH.press(ps.tap);
+  if (ps.ff) PH.fastForward(ps.ff, c => { if (at === i) $("mtime").textContent = c; });
+  lastStage = { type:"stage", beat:i, of:BEATS.length, name:b.name || b.place, phone:ps };
+  send(lastStage);
+  if (LOOP) loopHold(b, id);
+  if (!b.live) { hideCam(); return; }
+  // live
+  $("mtime").textContent = b.time || ""; $("mplace").textContent = b.place;
+  $("found").classList.toggle("on", !!b.found);
+  $("youb").classList.remove("on");
+  $("cap").classList.remove("on");
+  showCam();
+  if (b.talk) { sendFree(); return; }
+  if (b.ff) return later(() => sayLine(b.say), PH.FF_MS + 200);
+  if (b.announce) { caption("Bus announcement", "…", false); return send({ type:"announce", text:b.announce, by:"stage", listen:false }) || playAnnouncement({ text:b.announce, audio:null }); }
+  later(() => sayLine(b.say), b.found ? 250 : 500);
+}
+function loopHold(b, id) {
+  if (parent !== window) parent.postMessage({ along:"stage-tone", dark:LOOP_DARK.has(id) }, location.origin);
+  else document.body.classList.toggle("tone-dark", LOOP_DARK.has(id));   // on its own: the credits turn white
+  if (id === "s-sees") return later(lensGo, LOOP_HOLD[id] * 1000);   // then the film goes on to Along by itself
+  if (id === "s-unit") return;   // unitView's hold() starts the clock once the film stops there
+  later(loopNext, (LOOP_HOLD[id] || 6) * 1000);
+}
+function loopNext() { const k = LOOP_AT.indexOf(at); go(LOOP_AT[(k + 1) % LOOP_AT.length]); }
+const next = () => {
+  if (BEATS[at] && BEATS[at].slide === "s-sees") return lensGo();   // the camera: into the lens first, then Along by itself
+  go(at === BEATS.length - 1 ? 0 : at + 1);   // after the last slide: back to the start
+};
+
+/* ---------- the remote (a presentation clicker types keys), the keyboard, the mouse ----------
+   Next: Page Down, →, ↓, Space, Enter. Back: Page Up, ←, ↑. Talk: B or . (the clicker's "black screen" key), F5 or T.
+   F: full screen. Home / End: first / last. */
+addEventListener("keydown", e => {
+  const k = e.key;
+  if (LOOP) { if (k === "f" || k === "F") { e.preventDefault(); full(); } return; }   // the loop: only full screen
+  if (["PageDown", "ArrowRight", "ArrowDown", " ", "Enter"].includes(k)) { e.preventDefault(); next(); }
+  else if (["PageUp", "ArrowLeft", "ArrowUp", "Backspace"].includes(k)) { e.preventDefault(); go(at - 1); }
+  else if (["b", "B", ".", "t", "T", "F5"].includes(k)) { e.preventDefault(); if (BEATS[at] && BEATS[at].talk) talk(); }
+  else if (k === "f" || k === "F") { e.preventDefault(); full(); }
+  else if (k === "c" || k === "C") { e.preventDefault(); realCam = !realCam; $("camkey").classList.toggle("on", realCam); if (BEATS[at] && BEATS[at].live) showCam(); }
+  else if (k === "Home") { e.preventDefault(); go(0); }
+  else if (k === "End") { e.preventDefault(); go(BEATS.length - 1); }
+});
+$("view").addEventListener("click", () => { if (!LOOP) next(); });   // a mouse click on the slide also moves on (not the loop)
+$("view").addEventListener("contextmenu", e => { e.preventDefault(); if (!LOOP) go(at - 1); });
+$("restart").addEventListener("click", e => { e.stopPropagation(); e.currentTarget.blur(); go(0); });
+$("fullbtn").addEventListener("click", e => { e.currentTarget.blur(); full(); });
+// Check camera (12/4): /camera/check -> what the unit says, its frames in 3 s, its Wi-Fi signal
+let camResAt = 0;
+$("camcheck").addEventListener("click", async e => {
+  const btn = e.currentTarget, res = $("camres"), stamp = ++camResAt;
+  btn.blur(); btn.disabled = true; btn.textContent = "Checking…"; res.className = ""; res.textContent = "";
+  let r;
+  try { r = await (await fetch("/camera/check", { cache:"no-store" })).json(); } catch (err) { r = { ok:false, found:false, why:"no answer from the server" }; }
+  btn.disabled = false; btn.textContent = "Check camera";
+  const sig = r.rssi != null ? ` · Wi-Fi ${r.rssi}${r.rssi <= -75 ? " (weak)" : ""}` : "";
+  if (!r.found) { res.className = "bad"; res.textContent = `Not found: ${r.why}`; }
+  else if (!r.ok) { res.className = "bad"; res.textContent = `Unit answers (${r.ip}) but no frames in 3 s${sig}`; }
+  else if (r.fps < 5) { res.className = "slow"; res.textContent = `On · ${r.fps} fps, slow${sig} · use the hotspot Along-Booth`; }
+  else { res.className = "good"; res.textContent = `On · ${r.fps} fps${sig}${r.how === "found again" ? " · found again" : ""}`; }
+  checkCamera();
+  setTimeout(() => { if (stamp === camResAt) { res.textContent = ""; res.className = ""; } }, 20000);
+});
+// 12/6: the booth screen never sleeps (a Galaxy Tab turns its screen off after 10 min at most; the laptop's loop the same):
+// a screen wake lock, asked again whenever the page shows again (Chrome lets it go when the tab hides). Secure pages only
+// (the tablet's https, the laptop's localhost)
+let wakeLock = null;
+async function stayAwake() {
+  try { if (!wakeLock && navigator.wakeLock && document.visibilityState === "visible") { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.onrelease = () => { wakeLock = null; }; } } catch (e) {}
+}
+document.addEventListener("visibilitychange", stayAwake);
+addEventListener("pointerdown", stayAwake, { capture:true, passive:true });
+stayAwake();
+go(LOOP && !new URLSearchParams(location.search).has("at") ? LOOP_AT[0]
+   : Number(new URLSearchParams(location.search).get("at") || 1) - 1);
+</script>
+</body>
+</html>

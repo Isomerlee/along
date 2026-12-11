@@ -1,0 +1,180 @@
+{
+ "centre": [
+  -2.2891,
+  10.1509,
+  0.8795
+ ],
+ "size": 74.86,
+ "cell": 0.12,
+ "parts": [
+  {
+   "name": "shell",
+   "kind": "gloss",
+   "colour": "#F7F6F3",
+   "v": [
+    0,
+    154861
+   ],
+   "i": [
+    0,
+    930258
+   ]
+  },
+  {
+   "name": "touch_plate",
+   "kind": "paint",
+   "colour": "#FFF4CF",
+   "v": [
+    154861,
+    57862
+   ],
+   "i": [
+    930258,
+    348264
+   ]
+  },
+  {
+   "name": "pad",
+   "kind": "matte",
+   "colour": "#F7F6F3",
+   "v": [
+    212723,
+    19176
+   ],
+   "i": [
+    1278522,
+    115074
+   ]
+  },
+  {
+   "name": "hook_M",
+   "kind": "resin",
+   "colour": "#E6ECEF",
+   "v": [
+    231899,
+    95813
+   ],
+   "i": [
+    1393596,
+    574866
+   ]
+  },
+  {
+   "name": "hook_magnet",
+   "kind": "chrome",
+   "colour": "#A9ADB3",
+   "v": [
+    327712,
+    2462
+   ],
+   "i": [
+    1968462,
+    14790
+   ]
+  },
+  {
+   "name": "body_magnet",
+   "kind": "chrome",
+   "colour": "#A9ADB3",
+   "v": [
+    330174,
+    2534
+   ],
+   "i": [
+    1983252,
+    15204
+   ]
+  },
+  {
+   "name": "cover_glass",
+   "kind": "gloss",
+   "colour": "#141418",
+   "v": [
+    332708,
+    1110
+   ],
+   "i": [
+    1998456,
+    6648
+   ]
+  },
+  {
+   "name": "cover_mask",
+   "kind": "matte",
+   "colour": "#1A1A1C",
+   "v": [
+    333818,
+    1637
+   ],
+   "i": [
+    2005104,
+    9822
+   ]
+  },
+  {
+   "name": "cam_lens",
+   "kind": "lens",
+   "colour": "#281E50",
+   "v": [
+    335455,
+    378
+   ],
+   "i": [
+    2014926,
+    2256
+   ]
+  },
+  {
+   "name": "sensor_glass",
+   "kind": "gloss",
+   "colour": "#141418",
+   "v": [
+    335833,
+    703
+   ],
+   "i": [
+    2017182,
+    4209
+   ]
+  },
+  {
+   "name": "pogo_plunger",
+   "kind": "metal",
+   "colour": "#C3C6CA",
+   "v": [
+    336536,
+    404
+   ],
+   "i": [
+    2021391,
+    2400
+   ]
+  },
+  {
+   "name": "pogo_barrel",
+   "kind": "metal",
+   "colour": "#C3C6CA",
+   "v": [
+    336940,
+    733
+   ],
+   "i": [
+    2023791,
+    4383
+   ]
+  },
+  {
+   "name": "pogo_sleeve",
+   "kind": "metal",
+   "colour": "#8E9298",
+   "v": [
+    337673,
+    1317
+   ],
+   "i": [
+    2028174,
+    8709
+   ]
+  }
+ ]
+}

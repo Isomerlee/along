@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Along booth · tablet size 1333 × 800</title>
+<link rel="icon" href="data:,">
+<style>
+  /* the letterbox is black (12/5 경석 "비율 고정시키고 마진으로", 크롬 분할 창에서 보려고; 11/29의 회색 줄무늬 판에서 바꿈 -
+     그때는 부스가 검정이었고 지금은 흰 바탕이라 검정이 경계로 더 또렷함) */
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; }
+  iframe { position:absolute; left:0; top:0; width:1333px; height:800px; border:0; transform-origin:0 0; background:#0B0B0B; }
+</style>
+</head>
+<body>
+<iframe id="tab" title="Along booth" allow="autoplay; microphone; camera; fullscreen"></iframe>
+<script>
+/* Only for viewing: this page copies nothing. It shows the real /scenario (scenario.html, process.html, the app board)
+   live, so every change is made in those originals and shows here and on the tablet alike.
+   The booth tablet on the laptop (11/29, 경석 "사이즈에 관계없이 레터박스, 전체 창이든 작은 창이든 고정"):
+   /scenario is always laid out at exactly the Galaxy Tab S6 Lite in full screen (1333 x 800 CSS px) and scaled to fit
+   this window, the rest black, in a small window, a maximised one or full screen.
+   Open: http://localhost:8080 (or /static/tablet.html; 8000 = https for the tablet since 12/1)
+   ?fit=0  actual size (1:1), centred, no scaling
+   anything else (?lang=ko, ?step=3, ?motion=off) goes on to /scenario */
+const TW = 1333, TH = 800;
+const q = new URLSearchParams(location.search), fit = q.get("fit") !== "0";
+q.delete("fit");
+const f = document.getElementById("tab");
+f.src = "../index.html" + (q.toString() ? "?" + q : "");
+
+function place() {
+  const s = fit ? Math.min(innerWidth / TW, innerHeight / TH) : 1;
+  f.style.transform = `scale(${s})`;
+  f.style.left = Math.round((innerWidth - TW * s) / 2) + "px";
+  f.style.top = Math.round((innerHeight - TH * s) / 2) + "px";
+}
+addEventListener("resize", place);
+place();
+
+// The booth's own full-screen button: this page goes full screen instead (so the letterbox stays), and the button is
+// hidden while full screen, as on the tablet. F11 also works (the page just gets a bigger window).
+const isFull = () => !!document.fullscreenElement;
+// (scroll bars are hidden in the originals themselves, process.html 11/29: nothing here changes how the booth looks)
+function hook() {
+  const d = f.contentDocument;
+  if (!d || !d.documentElement) return;
+  d.documentElement.requestFullscreen = () => document.documentElement.requestFullscreen({ navigationUI: "hide" });
+  let st = d.getElementById("letterbox-fs");
+  if (!st) { st = d.createElement("style"); st.id = "letterbox-fs"; (d.head || d.documentElement).appendChild(st); }
+  st.textContent = isFull() ? ".fsb { display:none !important; }" : "";
+}
+f.addEventListener("load", hook);
+document.addEventListener("fullscreenchange", () => { hook(); place(); });
+</script>
+</body>
+</html>

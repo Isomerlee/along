@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Along · App screens v3</title>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet">
+<style>
+  /* Along app v3 · light mode · rules: 12_app_design-guide_261115.md
+     type = Toss TDS scale only (T1 30/40 … sub13 11/16.5), Pretendard, no tracking
+     colour (11/19, palette D): black = bus · yellow = my places / plans · coral = something slipped.
+     The bus token keeps its old name --violet (it was violet until 11/19); its value is black now */
+  :root {
+    --board:#E9E9E6;
+    --violet:#202124; --lime:#FFE070; --lime-ink:#1F1A00; --coral:#F26B4F;
+  }
+  /* dark (switch) */
+  .phone { --app:#0F0F10; --card:#1F1F21; --soft:#2E2E31; --ink:#F5F5F5; --ink2:#C7C7CC; --mute:#8E8E93; --line:rgba(255,255,255,.08);
+           --tabbg:#FFFFFF; --tabfg:#111111; --glass:rgba(40,40,44,.62); --glasshi:rgba(255,255,255,.10); --tabmute:#9A9AA0; --tabon:rgba(255,255,255,.12); --vbox:rgba(255,255,255,.08); --ok:#FFE070; --vsoft:rgba(255,255,255,.16); --violet:#3A3A3F; --walk:#5A5A5E; }
+  /* light (default), grounds like Toss (11/19): screens with many boxes (home, plan, summary, device) = light grey
+     ground + white boxes; screens with few (route, re-plan, between plans) = white ground + light grey boxes
+     (class g-white on the phone, set by a screen's ground:"white"). Greys are Toss's cool light greys, no strokes */
+  html[data-theme="light"] .phone { --app:#F2F4F6; --card:#FFFFFF; --soft:#F2F4F6; --ink:#191F28; --ink2:#333D4B; --mute:#6B7684; --line:rgba(0,0,0,.06);
+           --tabbg:#111111; --tabfg:#FFFFFF; --glass:rgba(255,255,255,.76); --glasshi:rgba(255,255,255,.8); --tabmute:#8B95A1; --tabon:rgba(0,0,0,.05); --vbox:#E8EAED; --ok:#4F6800; --vsoft:#D1D6DB; --violet:#202124; --walk:#D1D6DB; }
+  html[data-theme="light"] .g-white { --app:#FFFFFF; --card:#F2F4F6; --soft:#E5E8EB; --glass:rgba(242,244,246,.8); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--board); color:#111; font-family:"Pretendard Variable", Pretendard, -apple-system, sans-serif; -webkit-font-smoothing:antialiased; }
+  /* letter spacing -3 % everywhere (11/26 night, 경석 "letter spacing 전부 -3%"; was 0, TDS): per element, so each size gets its own */
+  *, *::before, *::after { letter-spacing:-.03em; }
+  button, input, select { font-family:inherit; }
+
+  /* TDS tokens */
+  .t1 { font-size:30px; line-height:40px; font-weight:700; }
+  .t2 { font-size:26px; line-height:35px; font-weight:700; }
+  .t3 { font-size:22px; line-height:31px; font-weight:700; }
+  .t4 { font-size:20px; line-height:29px; font-weight:700; }
+  .t5 { font-size:17px; line-height:25.5px; font-weight:600; }
+  .t5r { font-size:17px; line-height:25.5px; font-weight:400; }
+  .t6 { font-size:15px; line-height:22.5px; font-weight:600; }
+  .t6r { font-size:15px; line-height:22.5px; font-weight:400; }
+  .s11 { font-size:14px; line-height:21px; font-weight:400; }
+  .t7 { font-size:13px; line-height:19.5px; font-weight:500; }
+  .s12 { font-size:12px; line-height:18px; font-weight:600; }
+  .s13 { font-size:11px; line-height:16.5px; font-weight:500; }
+  .mute { color:var(--mute); } .num { font-variant-numeric:tabular-nums; }
+
+  /* board */
+  header.board { padding:52px 64px 18px; display:flex; justify-content:space-between; align-items:flex-end; gap:32px; }
+  header.board h1 { font-size:56px; line-height:1; font-weight:700; }
+  header.board h1 span { color:#A3A3A0; }
+  header.board .intro { max-width:760px; margin-top:14px; color:var(--ink2); }
+  .tabs-note { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .tabs-note span { background:#fff; border-radius:999px; padding:6px 12px; }
+  .meta { text-align:right; color:#8A8A86; }
+  .lang { display:inline-flex; background:#fff; border-radius:999px; padding:4px; margin-bottom:12px; }
+  .lang button { border:0; background:transparent; padding:8px 16px; border-radius:999px; color:#6B6B66; cursor:pointer; }
+  .lang button.on { background:#111; color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:56px 44px; padding:24px 64px 80px; }
+  figure.screen { width:393px; }
+  figcaption { padding:28px 4px 0; }
+  figcaption .tabchip { display:inline-block; background:#fff; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:middle; }
+  figcaption .say { background:#111; color:#fff; border-radius:18px; padding:14px 16px; margin-top:12px; }
+  figcaption .say b { display:block; color:var(--lime); margin-bottom:4px; }
+  figcaption .what { color:#4A4A46; margin-top:12px; }
+
+  /* phone */
+  .phone { width:393px; height:852px; border-radius:55px; position:relative; overflow:hidden; background:var(--app); color:var(--ink);
+           box-shadow:0 0 0 10px #111, 0 0 0 11.5px #444, 0 30px 60px rgba(0,0,0,.16); }
+  .island { position:absolute; top:11px; left:50%; transform:translateX(-50%); width:124px; height:36px; border-radius:20px; background:#000; z-index:9; }
+  .status { position:relative; z-index:8; height:54px; display:flex; justify-content:space-between; align-items:center; padding:6px 32px 0 44px; }
+  .status .icons { display:flex; gap:6px; align-items:center; }
+  .bars { display:flex; gap:2px; align-items:flex-end; } .bars i { width:3px; background:currentColor; border-radius:1px; display:block; }
+  .batt { width:26px; height:12px; border:1.5px solid currentColor; border-radius:4px; padding:1.5px; } .batt i { display:block; height:100%; width:78%; background:currentColor; border-radius:1.5px; }
+  /* isolation (12/4, 경석 "plan에서 계획 추가 누르면 UI가 다 깨짐, 기존 계획이 계획 추가 창을 가림"): the plan cards' own
+     z-index (20, 19, 18 ... so each overlaps the next) stays inside the screen's content, under the sheet (10) and the tab bar (7) */
+  .content { position:absolute; inset:54px 0 0 0; padding:4px 16px 110px; overflow:auto; scrollbar-width:none; isolation:isolate; }
+  .content::-webkit-scrollbar { display:none; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; min-height:44px; }
+  .topbar .c { position:absolute; left:50%; transform:translateX(-50%); }
+  .icon { width:38px; height:38px; border-radius:50%; background:var(--card); display:grid; place-items:center; }
+  .on-color .icon { background:rgba(255,255,255,.18); }
+
+  .card { background:var(--card); color:var(--ink); border-radius:24px; padding:16px 18px; margin-top:10px; }
+  .panel { border-radius:28px; padding:18px 20px; margin-top:10px; }
+  .violet { background:var(--violet); color:#fff; } .lime { background:var(--lime); color:var(--lime-ink); } .coral { background:var(--coral); color:#fff; }
+  .rowx { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .grow { flex:1; min-width:0; }
+  /* 12/8 (경석 "텍스트 너무 길어질 때 UI 깨지는 것들 다 수정"): real names can be long (울산대학교병원 권역외상센터…, a plan
+     said in one breath, English names): one line ending in …, at most two lines, or never broken (a time, a bus number) */
+  .one { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .two { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+  .nw { white-space:nowrap; }
+  .rowx > .one { flex:1; } .rowx > .nw { flex:none; }
+  .busline { text-wrap:balance; }  /* the buses of a route: broken only between them (each is .nw) */
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .pill.violet { background:var(--violet); color:#fff; } .pill.vsoft { background:var(--vsoft); color:var(--ink); }
+  .pill.lime { background:var(--lime); color:var(--lime-ink); } .pill.coral { background:var(--coral); color:#fff; } .pill.grey { background:var(--soft); color:var(--ink2); }
+  .pill.white { background:#fff; color:var(--violet); } .pill.ink { background:var(--ink); color:var(--app); }
+  .round { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; }
+  .item { display:flex; align-items:center; gap:12px; padding:12px 0; }
+  .item + .item { border-top:1px solid var(--line); }
+  .basis { padding:12px 0 2px; }                                   /* 12/2: what a re-plan went on (U-BUS: basis first) */
+  .limits { display:flex; gap:6px; margin-top:10px; }              /* 12/2: the user's limits on the plan tab (U-BUS final design) */
+  .limits .pill { background:var(--card); color:var(--ink2); padding:6px 11px; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .tile { border-radius:24px; padding:18px; height:150px; display:flex; flex-direction:column; justify-content:space-between; }
+  .cta { display:flex; align-items:center; gap:12px; border-radius:999px; padding:8px 20px 8px 8px; margin-top:10px; cursor:pointer; border:0; width:100%; text-align:left; }
+  .cta .round { width:44px; height:44px; }
+
+  /* time bar (day 7–23) */
+  .tbar { position:relative; height:20px; border-radius:999px; background:var(--soft); overflow:hidden; margin-top:12px; }
+  .tbar span { position:absolute; top:0; bottom:0; border-radius:999px; }
+  .tbar .now { position:absolute; top:0; bottom:0; width:2px; background:var(--ink); }
+  .ticks { display:flex; justify-content:space-between; margin-top:6px; color:var(--mute); }
+
+  /* stops */
+  .stops { display:flex; align-items:center; margin:16px 0 8px; }
+  .stops .bus { width:40px; height:40px; border-radius:50%; background:#fff; display:grid; place-items:center; flex:none; }
+  .stops .node { width:16px; height:16px; border-radius:50%; background:rgba(255,255,255,.4); flex:none; }
+  .stops .mine { width:26px; height:26px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 4px #fff; }
+  .stops .seg { flex:1; height:3px; background:rgba(255,255,255,.4); }
+  .big2 { display:flex; align-items:center; margin-top:24px; }
+  .big2 .c { width:84px; height:84px; border-radius:50%; display:grid; place-items:center; flex:none; text-align:center; }
+  .big2 .seg { flex:1; height:4px; background:rgba(255,255,255,.4); }
+
+  /* departures (15–19) */
+  .deps { position:relative; height:60px; margin-top:30px; }
+  .deps .axis { position:absolute; left:0; right:0; top:29px; height:2px; background:var(--line); }
+  .deps .d { position:absolute; top:12px; width:14px; height:36px; border-radius:999px; transform:translateX(-50%); background:var(--vsoft); }
+  .deps .d.mine { background:var(--violet); width:18px; top:6px; height:48px; }
+  .deps .nowl { position:absolute; top:0; bottom:0; width:2px; background:var(--coral); }
+
+  /* tab bar: home = dashboard · move = plan, route, now · device = unit */
+  /* tab bar: glass (like Toss / Apple Music) — light glass in light mode, dark glass in dark mode */
+  .tabbar { position:absolute; left:16px; right:16px; bottom:22px; height:66px; border-radius:999px; display:flex; justify-content:space-around; align-items:center; padding:0 10px; z-index:7;
+            background:var(--glass); -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%);
+            box-shadow:0 10px 30px rgba(0,0,0,.18), inset 0 1px 0 var(--glasshi); }
+  .tabbar .tb { display:flex; flex-direction:column; align-items:center; gap:2px; width:74px; padding:6px 0; border-radius:999px; color:var(--tabmute); }
+  .tabbar .tb.on { color:var(--ink); background:var(--tabon); }
+  .home { position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:134px; height:5px; border-radius:3px; background:var(--ink); z-index:8; }
+
+  /* the route on a map (12/6, 경석 "이동에서 자세히 누르면 지도 같은 거 뜨게끔"): free use's Move screen -> See it on the map.
+     The phone's whole screen: OpenStreetMap tiles in grey (through the booth server, /tile), the walks dotted grey and the buses black along
+     the road, a label where each bus is boarded (its number, time, stop), the place in yellow; Back and a sheet with the
+     summary over it. Light, whatever the theme (the tiles are light) */
+  .mapbtn { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); color:var(--ink); border:0; border-radius:24px;
+            padding:12px 18px 12px 12px; margin-top:10px; font:inherit; text-align:left; cursor:pointer; }
+  .mapbtn:active { transform:scale(.985); }
+  .mapv { position:absolute; inset:0; overflow:hidden; background:#EEF0F2; }
+  .mapv .tl { position:absolute; inset:0; filter:grayscale(1) brightness(1.07) contrast(.88); opacity:.92; }
+  .mapv .tl img { position:absolute; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+  .mapv svg.mroute { position:absolute; left:0; top:0; }
+  .mapv::after { content:""; position:absolute; left:0; right:0; top:0; height:112px; pointer-events:none;
+                 background:linear-gradient(rgba(255,255,255,.92) 45%, rgba(255,255,255,0)); }  /* the clock and Back stay readable */
+  .mapv .mw { fill:none; stroke:#6B7684; stroke-width:4.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:.1 8; }
+  .mapv .mbc { fill:none; stroke:#fff; stroke-width:11; stroke-linecap:round; stroke-linejoin:round; }
+  .mapv .mb { fill:none; stroke:#202124; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; }
+  .mapv .dot { position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:#fff; box-shadow:0 0 0 3px #202124; }
+  .mapv .dot.st { background:#202124; box-shadow:0 0 0 3px #fff, 0 1px 5px rgba(0,0,0,.3); }
+  .mapv .dest { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:#FFE070; display:grid; place-items:center;
+                box-shadow:0 0 0 3px #fff, 0 2px 8px rgba(0,0,0,.25); }
+  .mapv .lab { position:absolute; display:flex; align-items:center; gap:6px; height:28px; padding:0 11px 0 4px; border-radius:999px; background:#fff; color:#191F28;
+               font-size:12.5px; font-weight:600; white-space:nowrap; box-shadow:0 2px 10px rgba(0,0,0,.16); max-width:230px; transform:translateY(-50%); }
+  .mapv .lab.left { transform:translate(-100%, -50%); }
+  .mapv .lab.mid { transform:translate(-50%, -50%); }
+  .mapv .lab .nm { overflow:hidden; text-overflow:ellipsis; }
+  .mapv .bn, .msheet .bn { display:inline-flex; align-items:center; gap:3px; height:20px; padding:0 8px 0 5px; border-radius:999px; background:#202124; color:#fff; font-size:12px; font-weight:700; flex:none; }
+  .mapv .bn svg, .msheet .bn svg { width:13px; height:13px; }
+  .mapv .lab.dl .bn { background:#FFE070; color:#1F1A00; padding:0 8px; }
+  .mback { position:absolute; z-index:9; top:62px; left:16px; height:40px; padding:0 15px 0 10px; border:0; border-radius:999px; background:#fff; color:#191F28;
+           display:flex; align-items:center; gap:4px; font:inherit; font-size:14px; font-weight:600; box-shadow:0 2px 12px rgba(0,0,0,.16); cursor:pointer; }
+  .msheet { position:absolute; z-index:7; left:12px; right:12px; bottom:24px; background:#fff; color:#191F28; border-radius:28px; padding:16px 18px 12px;
+            box-shadow:0 10px 30px rgba(0,0,0,.18); }
+  .msheet .mbig { font-size:24px; line-height:32px; font-weight:700; }
+  .msheet .mbig.sm { font-size:20px; line-height:28px; }  /* three buses or more stay on one line (12/8) */
+  .msheet .mbig small { font-size:13px; font-weight:600; color:#6B7684; margin-left:3px; }
+  .msheet .ms { display:flex; align-items:center; gap:8px; padding:7px 0; font-size:13.5px; font-weight:500; border-top:1px solid #F2F4F6; }
+  .msheet .ms:first-of-type { margin-top:8px; }
+  .msheet .ms .tm { width:38px; flex:none; font-weight:600; }
+  .msheet .ms .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#4E5968; }
+
+  /* plan editing */
+  .plan { background:var(--card); border-radius:24px; padding:14px 16px; margin-top:10px; display:grid; grid-template-columns:62px 1fr auto; gap:0 10px; }
+  .plan .how { grid-column:2 / 4; display:flex; gap:6px; align-items:center; margin-top:8px; color:var(--ink2); flex-wrap:wrap; }
+  .x { border:0; background:var(--soft); width:28px; height:28px; border-radius:50%; cursor:pointer; color:var(--mute); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--card); border-radius:32px 32px 0 0; padding:22px 20px 34px; z-index:10; box-shadow:0 -10px 40px rgba(0,0,0,.12); }
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.28); z-index:9; }
+  .field { margin-top:14px; }
+  .field label { display:block; color:var(--mute); margin-bottom:6px; }
+  .field input { width:100%; border:0; background:var(--soft); border-radius:14px; padding:12px 14px; font-size:17px; line-height:25.5px; color:var(--ink); outline:none; }
+  .field .hm { display:flex; align-items:center; gap:6px; }
+  .field .hm select { flex:1; min-width:0; border:0; background:var(--soft); border-radius:14px; padding:12px 10px; font:inherit; font-size:17px; line-height:25.5px; color:var(--ink); outline:none; text-align:center; text-align-last:center; -webkit-appearance:none; appearance:none; font-variant-numeric:tabular-nums; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  /* free use's Move screen (12/4): where to, as a search field, the real route under it */
+  .rsearch { display:flex; align-items:center; gap:8px; margin-top:6px; background:var(--soft); border-radius:16px; padding:6px 6px 6px 14px; }
+  .rsearch input { flex:1; min-width:0; border:0; background:transparent; font-size:17px; line-height:25.5px; color:var(--ink); outline:none; padding:6px 0; }
+  .rsearch button { border:0; cursor:pointer; }
+  .g-white .rsearch { background:var(--soft); }
+  .chips button { border:0; background:var(--soft); color:var(--ink2); border-radius:999px; padding:8px 12px; cursor:pointer; }
+  .chips button.on { background:var(--lime); color:var(--lime-ink); }
+  .btnrow { display:flex; gap:8px; margin-top:18px; }
+  .btn { flex:1; border:0; border-radius:16px; padding:14px; cursor:pointer; }
+  .btn.main { background:var(--violet); color:#fff; } .btn.ghost { background:var(--soft); color:var(--ink2); }
+
+  /* splash */
+  .splash { position:absolute; inset:0; display:grid; place-items:center; }
+  .splash img { width:132px; }
+  .splash .dk { display:none; }
+  html[data-theme="dark"] .splash .lt { display:none; } html[data-theme="dark"] .splash .dk { display:block; }
+
+  /* device */
+  .device { background:var(--card); border-radius:28px; padding:16px 18px; margin-top:10px; display:flex; gap:14px; align-items:center; }
+  .device img { width:110px; height:110px; object-fit:contain; background:var(--soft); border-radius:20px; }
+  .meter { height:8px; border-radius:999px; background:var(--soft); overflow:hidden; margin-top:6px; } .meter i { display:block; height:100%; background:var(--lime); border-radius:999px; }
+  .toggle { width:44px; height:26px; border-radius:999px; background:var(--violet); position:relative; flex:none; }
+  .toggle::after { content:""; position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:#fff; }
+  .toggle.off { background:var(--soft); } .toggle.off::after { right:auto; left:3px; }
+
+  /* home: bento widgets (2 columns) */
+  .bento { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .bento .w { border-radius:24px; padding:16px; background:var(--card); height:158px; display:flex; flex-direction:column; justify-content:space-between; }
+  .bento .w.wide { grid-column:span 2; }
+  .bento .w.short { height:104px; }
+  .bento .w.short2 { height:118px; }
+  .bento .w.violet { background:var(--violet); color:#fff; } .bento .w.lime { background:var(--lime); color:var(--lime-ink); }
+  .bento .w.coral { background:var(--coral); color:#fff; } .bento .w.done { background:var(--card); }
+  .logo-dk { display:none; } html[data-theme="dark"] .logo-lt { display:none; } html[data-theme="dark"] .logo-dk { display:block; }
+  /* plan: a stack of cards, linked by the bus between them */
+  .stack { margin-top:12px; }
+  .stack .link { display:flex; align-items:center; gap:8px; padding:9px 14px; margin:6px 0; border-radius:18px; background:var(--vbox); color:var(--ink); }
+  .stack .link .grow { flex:1; }
+  .stack .scard.back { display:flex; align-items:center; gap:12px; padding:12px 18px; }
+  .stack .scard { position:relative; background:var(--card); border-radius:24px; padding:12px 18px 14px; box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .stack .scard.lime { background:var(--lime); color:var(--lime-ink); }
+  .stack .scard.done { box-shadow:none; opacity:.55; } .stack .link.done { opacity:.45; }
+  .stack .scard .x { background:rgba(0,0,0,.08); color:inherit; }
+</style>
+</head>
+<body>
+<header class="board">
+  <div>
+    <h1>Along <span>· App v3</span></h1>
+    <p class="t5r intro" id="intro"></p>
+    <div class="tabs-note s12" id="tabsnote"></div>
+  </div>
+  <div class="meta"><div class="lang s12" id="themesw"><button data-th="dark">Dark</button><button data-th="light">Light</button></div> <div class="lang s12"><button data-l="en">EN</button><button data-l="ko">한국어</button></div><div class="t7" id="meta"></div></div>
+</header>
+<main class="row" id="row"></main>
+
+<script>
+/* ---------- language ---------- */
+let L = "en";
+try { L = localStorage.getItem("along-lang") || "en"; } catch (e) {}
+const qp = new URLSearchParams(location.search).get("lang"); if (qp) L = qp;
+const t = (en, ko) => (L === "ko" ? ko : en);
+
+/* ---------- icons ---------- */
+const I = {
+  home:c=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>`,
+  route:c=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>`,
+  ear:c=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 10a2 2 0 0 1 4 0"/></svg>`,
+  back:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>`,
+  bus:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/><circle cx="9" cy="14.5" r=".8" fill="${c}"/><circle cx="15" cy="14.5" r=".8" fill="${c}"/></svg>`,
+  eye:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  wave:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>`,
+  play:c=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="${c}"><path d="M7 4l13 8-13 8z"/></svg>`,
+  arrow:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
+  map:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>`,
+  pin:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`,
+  share:c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>`,
+  plan:c=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg>`,
+  plus:c=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+};
+const status = (time, light) => `<div class="island"></div><div class="status t5" style="color:${light ? '#fff' : 'var(--ink)'}"><span>${time}</span><span class="icons"><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="batt"><i></i></span></span></div>`;
+const tabs = on => `<div class="tabbar">${[["home",t("Home","홈")],["plan",t("Plan","계획")],["route",t("Move","이동")],["ear",t("Device","기기")]].map(([k, name]) =>
+  `<div class="tb ${k === on ? 'on' : ''}">${I[k]('currentColor')}<span class="s13">${name}</span></div>`).join("")}</div><div class="home"></div>`;
+
+/* ---------- plans (editable, saved in this browser) ---------- */
+const PLACES = {
+  studio:  { name:["Design Studio","디자인 스튜디오"], where:["UNIST Bldg 110 · Eonyang","UNIST 110동 · 언양"], bus:"1115", min:44 },
+  dentist: { name:["Dentist","치과"], where:["Samsan Dental · Nam-gu","삼산 치과 · 남구"], bus:"1115", min:39 },
+  cafe:    { name:["Part-time","아르바이트"], where:["Café · Seongnam-dong","카페 · 성남동"], bus:"1115", min:32 },
+  library: { name:["Library","도서관"], where:["Ulsan Library · Nam-gu","울산도서관 · 남구"], bus:"124", min:28 },
+  gym:     { name:["Gym","헬스장"], where:["Mugeo-dong","무거동"], bus:"304", min:22 },
+};
+const DEFAULT = [ { id:1, place:"studio", time:"10:30", dur:105 }, { id:2, place:"dentist", time:"13:00", dur:60 }, { id:3, place:"cafe", time:"18:00", dur:120 } ];
+let plans = DEFAULT;
+// (12/6: plans added by talk once went in here too and stayed in the scenario's day: those are left out)
+try { plans = (JSON.parse(localStorage.getItem("along-plans")) || DEFAULT).filter(p => !p.custom); } catch (e) {}
+/* 12/6 (경석 "스케줄 추가나 이런 것도 웬만하면 다 컨트롤되도록, 처음 초기 화면에는 스케줄 하나만"): free use (the live scene)
+   has plans of its own, in memory only: one to begin with (the part-time job at the café at 18:00, as in the scenario's
+   day; 12/8 경석: not "two hours from now", which put it at 2:30 at night). Every change (+ Add, ×, or by voice: add, remove, change) goes to both language phones as one
+   message (alongApp, through the tablet's shareApp), so the two stay the same and ids match; the tablet starts them
+   again for each visitor (reset). The scenario's plans above are not touched. PLACE_KO: a place to look a route up by. */
+const PLACE_KO = { studio:"유니스트", dentist:"삼산동", cafe:"성남동", library:"울산도서관", gym:"무거동" };
+let livePlans = null;
+function firstLive() { return [{ id: 1, place: "cafe", time: "18:00", dur: 120 }]; }
+const curLive = () => livePlans || (livePlans = firstLive());
+const curPlans = () => SCENE === "live" ? curLive() : plans;
+let ui = { adding:false, place:"library", time:"15:00", dur:60, name:"" };
+const SPARE = 6;
+const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+function planned(from = curPlans()) {
+  const list = [...from].filter(p => p.custom || PLACES[p.place]).sort((a, b) => mins(a.time) - mins(b.time));
+  let prevEnd = 8 * 60;  // at home from 8:00
+  return list.map(p => {
+    const P = p.custom || PLACES[p.place], at = mins(p.time), leave = P.leave ? mins(P.leave) : at - P.min - SPARE;  // custom: added by talk (12/4), its leave time as the unit said it
+    const gap = leave - prevEnd;
+    const state = gap < 0 ? "clash" : gap < 10 ? "tight" : "ok";
+    const row = { ...p, P, at, leave, arrive: at - SPARE, end: at + p.dur, state, title: p.name || t(...P.name) };
+    prevEnd = row.end; return row;
+  });
+}
+const stateTag = r => r.state === "clash" ? `<span class="pill coral s12">${t("Clash","겹침")}</span>`
+                   : r.state === "tight" ? `<span class="pill grey s12">${t("Tight","빠듯")}</span>`
+                   : `<span class="pill lime s12">${t(`${SPARE} min spare`, `${SPARE}분 여유`)}</span>`;
+function home() {
+  const P = planned(); if (!P.length) return null;
+  const last = P[P.length - 1], leave = last.end + 8, min = last.P.min;
+  return { bus: last.P.bus, leave, min, arrive: leave + min };
+}
+function dayBar(nowMin = 8 * 60 + 40) {
+  const x = m => ((m / 60 - 7) / 16 * 100);
+  const segs = planned().flatMap(r => [
+    `<span style="left:${x(r.leave)}%;width:${x(r.arrive) - x(r.leave)}%;background:var(--violet)"></span>`,
+    `<span style="left:${x(r.at)}%;width:${x(Math.min(r.end, 23 * 60)) - x(r.at)}%;background:var(--lime)"></span>`]).join("");
+  const h = home();
+  const back = h ? `<span style="left:${x(h.leave)}%;width:${x(Math.min(h.arrive, 23 * 60)) - x(h.leave)}%;background:var(--violet)"></span>` : "";
+  return `<div class="tbar">${segs}${back}<i class="now" style="left:${x(nowMin)}%"></i></div><div class="ticks s13"><span>7</span><span>11</span><span>15</span><span>19</span><span>23</span></div>`;
+}
+/* ---------- scene (11/19) ----------
+   The booth tablet (prototype/test-rig/web/scenario.html) walks through one Friday (11 Dec 2026, the show's first day) in six moments; at each one
+   Home, Plan, Move (03) and Device show that moment. ?scene=1..6, or window.setScene(n) from the tablet.
+   0 = the board as drawn (morning). done = how many plans are over. */
+let SCENE = Number(new URLSearchParams(location.search).get("scene")) || 0;
+// "live" (11/26 night, 경석 "자유 사용일 때 앱은 지금 현실의 시간과 상황으로"): the tablet's free use. Today's real date
+// and time; the plans count as done by the real clock; the next-move widget shows the real next bus at UNIST
+// (window.ALONG_LIVE, set by the tablet from the server's /live). Called again every 30 s to move the clock
+window.setScene = n => { n = n === "live" ? "live" : Number(n) || 0; if (n === SCENE && n !== "live") return; SCENE = n; render(); };
+// 12/6 (경석 "카메라 켜져 있으면 켜짐, 꺼져 있으면 꺼짐, 자동으로"): in free use the Device tab's Camera switch follows the
+// real unit camera. The tablet tells both phones every 3 s from /status (setCamera). null = nobody told us (the board on
+// its own): drawn on, as before. The scenario keeps its story (the camera is part of each moment there)
+let CAM = null;
+window.setCamera = on => { on = !!on; if (on === CAM) return; CAM = on; if (SCENE === "live") render(); };
+function dayLabel() {
+  if (SCENE !== "live") return t("Fri 11 Dec", "12월 11일 금");
+  const d = new Date(), en = d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" }).replace(",", "");
+  return t(en, `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}`);
+}
+function sc() {
+  const arrive = t("arrive","도착");
+  const base = { m:8 * 60 + 40, now:"8:40", plan:"8:42", route:"9:28", dev:"21:06", done:0, batt:82, seen:9, spare:6, camera:null,
+    move:{ kind:"violet", label:t("Next move","다음 이동"), big:t("Leave in 60 min","60분 뒤 출발"), from:`9:40 ${t("home","집")}`, to:`10:24 ${arrive}`, bus:"1115" } };
+  const S = [
+    {},
+    { now:"8:40", plan:"8:40", route:"8:40", dev:"8:40", seen:0,
+      move:{ kind:"violet", label:t("Next move","다음 이동"), big:t("Leave in 60 min","60분 뒤 출발"), from:`9:40 ${t("home","집")}`, to:`10:24 ${arrive}`, bus:"1115" } },
+    { m:9 * 60 + 47, now:"9:47", plan:"9:47", route:"9:47", dev:"9:47", batt:81, seen:1, camera:t("looking for the 1115 now","지금 1115를 찾는 중"),
+      move:{ kind:"violet", label:t("At Gulhwa stop","굴화 정류장"), big:t("1115 pulling in","1115 들어오는 중"), from:`9:47 ${t("board","탑승")}`, to:`10:24 ${arrive}`, bus:"1115" } },
+    { m:10 * 60 + 11, now:"10:11", plan:"10:11", route:"10:11", dev:"10:11", batt:80, seen:4, camera:t("on the bus · listening for your stop","버스 안 · 내릴 곳 듣는 중"),
+      move:{ kind:"violet", label:t("On 1115","1115 탑승 중"), big:t("1 stop to go","한 정류장 남음"), from:`UNIST ${t("next","다음")}`, to:`10:14 ${t("get off","하차")}`, bus:"1115" } },
+    { m:12 * 60 + 22, now:"12:22", plan:"12:22", route:"12:22", dev:"12:22", done:1, batt:71, seen:6, spare:4,
+      move:{ kind:"coral", label:t("Missed 1115 · 12:21","1115 놓침 · 12:21"), big:t("Take bus 60","60번 타기"), from:`12:23 ${t("leave","출발")}`, to:`12:56 ${arrive}`, bus:"60" } },
+    { m:16 * 60 + 36, now:"16:36", plan:"16:36", route:"16:36", dev:"16:36", done:2, batt:58, seen:8, spare:8,
+      move:{ kind:"violet", label:t("Next move","다음 이동"), big:t("46 min free","46분 여유"), from:"17:22 1115", to:`17:52 ${arrive}`, bus:"1115" } },
+    { m:21 * 60 + 5, now:"21:05", plan:"21:05", route:"21:05", dev:"21:05", done:3, batt:41, seen:9,
+      move:{ kind:"violet", label:t("Today","오늘"), big:t("4 moves, on time","4번 모두 제시간"), from:t("2 h on buses","버스 2시간"), to:t("waited 6 min","기다림 6분"), bus:"" } },
+  ];
+  if (SCENE === "live") {
+    const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), now = clock(m), P = planned();
+    const L = window.ALONG_LIVE, b = L && L.bus;
+    const move = b ? { kind:"violet", label:t("Live · UNIST stop","실시간 · 유니스트 정류장"),
+                       big: (n => b.in_min <= 1 ? t(`${n} arriving`, `${n}번 곧 도착`) : t(`${n} in ${b.in_min} min`, `${n}번 ${b.in_min}분 뒤`))(busNo(b.bus)),
+                       from: t("UNIST", "유니스트"), to: b.stops_away != null ? t(`${b.stops_away} stops away`, `${b.stops_away}정류장 전`) : "", bus: b.bus }
+                   : { kind:"violet", label:t("Live · UNIST stop","실시간 · 유니스트 정류장"), big: L ? t("No bus info now","지금 버스 정보 없음") : t("Checking buses","버스 확인 중"),
+                       from: t("UNIST", "유니스트"), to: "", bus: "1115" };
+    // spare: null = the next-plan widget shows the real time left until the plan, not the scenario's "6 min spare" (11/29)
+    return { ...base, m, now, plan: now, route: now, dev: now, done: Math.min(P.filter(r => r.end <= m).length, P.length), seen: 0, camera: null, move, spare: null };
+  }
+  return { ...base, ...(S[SCENE] || {}) };
+}
+// free use (live scene): how long until the next plan, e.g. "in 3 h 54 min" / "3시간 54분 뒤"; under way = "now"
+function untilPlan(d) {
+  if (d <= 0) return t("now", "진행 중");
+  const h = Math.floor(d / 60), m = d % 60;
+  return h ? t(`in ${h} h ${m} min`, `${h}시간 ${m}분 뒤`) : t(`in ${m} min`, `${m}분 뒤`);
+}
+function save() { if (SCENE !== "live") try { localStorage.setItem("along-plans", JSON.stringify(plans)); } catch (e) {} render(); }
+// free use: a change to the plans goes to both language phones (the tablet's shareApp), or straight in on its own
+const liveDo = m => { try { if (parent !== window && parent.shareApp) return parent.shareApp(m); } catch (e) {} alongApp(m); };
+window.openAdd = () => { ui.adding = true; render(); };
+window.closeAdd = () => { ui.adding = false; render(); };
+window.pick = (k, v) => { ui[k] = v; render(); };
+window.addPlan = () => {
+  const name = document.getElementById("pname").value.trim(), time = ui.time;  // 12/8: from the 24-hour selects
+  const plan = { id: Date.now(), place: ui.place, time: time.replace(/^0(\d)/, "$1"), dur: ui.dur, name };
+  ui.adding = false; ui.name = "";
+  if (SCENE === "live") return liveDo({ do:"put", plan });
+  plans = [...plans, plan]; save();
+};
+window.removePlan = id => { if (SCENE === "live") return liveDo({ do:"remove", ids:[id] }); plans = plans.filter(p => p.id !== id); save(); };
+// for the tablet: free use's plans as the unit should know them (server day_context "plans")
+window.livePlanList = () => planned(curLive()).map(r => ({ id: r.id, time: r.time,
+  title: r.name || r.P.name[1], title_en: r.name || r.P.name[0], place: r.custom ? (r.custom.place || r.custom.where[1]) : PLACE_KO[r.place] || "",
+  leave: clock(r.leave), bus: r.P.bus }));
+/* ---------- free use: the real route to anywhere (12/4) ----------
+   경석 "특정 목적지를 입력하면 버스 루트를 보여주는 화면, 이런 것들을 다 말로 AI한테 시켜서": the Move tab gets a "where to"
+   field; the server's /route (the U-BUS engine, test-rig/code/transit.py route + steps) answers with the real route
+   from UNIST now, drawn like screen 03. The tablet's talk does the same by voice (alongApp: route), and puts plans it
+   was asked to add into the Plan tab (alongApp: add, each with its own place, bus and minutes). */
+let ROUTE = null, rui = { q:"", busy:false, err:"", why:"", choices:null };
+/* 12/6 (경석 "명확하지 않으면 후보를 여러 개, 체크하는 것은 필수"): a name that is several places (스타벅스, 현대자동차)
+   comes back as choose: the list "Which one?", a tap finds the route to that one (its lat / lng). Not in Ulsan, UNIST
+   itself or no route are said as such (why). The other language's phone shows the same (parent.shareApp) */
+const shareApp = m => { try { parent.shareApp && parent.shareApp(m); } catch (e) {} };
+const esc = x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+/* 12/6 (경석 "영어모드면 앱에 뜨는 것도 다 영어로"): the live data is Korean (stops, places, 구 · 동, categories). The English
+   phone asks the server (/en, test-rig/code/english.py: Gemini, kept in en_names.json) for every Korean text in it before
+   it shows it, and draws with en() / enDeep(); the data itself stays Korean (a pick still searches the Korean name) */
+const HANGUL = /[가-힣]/;
+const EN_CACHE = new Map([["공업탑","Gongeoptap"], ["울산대학교","University of Ulsan"], ["태화강역","Taehwagang Station"], ["삼산","Samsan"], ["스타벅스","Starbucks"]]);
+async function enPrime(obj) {
+  if (L !== "en") return;
+  const want = new Set();
+  const walk = v => typeof v === "string" ? (HANGUL.test(v) && !EN_CACHE.has(v) && want.add(v))
+                  : Array.isArray(v) ? v.forEach(walk) : v && typeof v === "object" ? Object.values(v).forEach(walk) : 0;
+  walk(obj);
+  if (!want.size) return;
+  const list = [...want];
+  try {
+    const r = await (await fetch((window.ALONG_SERVER || "") + "/en", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ texts: list }) })).json();
+    list.forEach((k, i) => { if (r.texts && r.texts[i]) EN_CACHE.set(k, r.texts[i]); });
+  } catch (e) {}
+}
+const en = v => L === "en" && typeof v === "string" && HANGUL.test(v) ? (EN_CACHE.get(v) || v) : v;
+const enDeep = v => typeof v === "string" ? en(v) : Array.isArray(v) ? v.map(enDeep)
+                  : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enDeep(x)])) : v;
+window.findRoute = async (q, pick) => {
+  q = (q || (document.getElementById("rq") || {}).value || "").trim();
+  if (!q || rui.busy) return;
+  rui = { q, busy:true, err:"", why:"", choices:null }; render();
+  try {
+    const at = pick ? `&lat=${pick.lat}&lng=${pick.lng}` : "";
+    const r = await (await fetch((window.ALONG_SERVER || "") + "/route?to=" + encodeURIComponent(q) + at, { cache:"no-store" })).json();
+    await enPrime(r);
+    if (r.choose && r.choose.length) { ROUTE = null; rui.choices = r.choose; shareApp({ do:"choose", asked:q, choices:r.choose }); }
+    else if (r.error || !r.steps) { ROUTE = null; rui.err = r.error || "no route"; rui.why = r.why || ""; rui.where = r.where || ""; }
+    else { ROUTE = r; try { parent.shareRoute && parent.shareRoute(r); } catch (e) {} }  // the other language's phone too
+  } catch (e) { ROUTE = null; rui.err = "offline"; rui.why = "offline"; }
+  rui.busy = false; render();
+};
+window.pickPlace = i => { const c = (rui.choices || [])[i]; if (c) { rui.busy = false; findRoute(c.name, c); } };
+window.openMap = () => { rui.map = true; render(); };   // 12/6: the route on a map (a new route or search closes it: rui is new)
+window.closeMap = () => { rui.map = false; render(); };
+window.clearRoute = () => { ROUTE = null; rui = { q:"", busy:false, err:"", why:"", choices:null }; render(); };
+// what the tablet sends (from talk, or the other phone): one after another, so a remove right after an add finds it
+let appQ = Promise.resolve();
+window.alongApp = m => (appQ = appQ.then(() => onApp(m)).catch(e => console.warn("alongApp", e)));
+// a plan added by talk: its title and place as said (Korean) and, on the English phone, in English
+const liveCard = (p, i, dur) => { const name = p.title || p.place, where = p.where || p.place;
+  return { id: p.id || Date.now() + i, time: hm(p.time), dur: dur || 60,
+           custom: { name:[p.title_en || en(name), name], where:[en(where), where], place: p.place, bus: p.bus || "", min: p.min || 30, leave: p.leave || null } }; };
+async function onApp(m) {
+  if (m.do === "route") {
+    rui = { q: m.route.asked || m.route.to, busy:true, err:"", why:"", choices:null };
+    if (L === "en") render();  // "Finding the way…" while the names come in English
+    await enPrime(m.route); ROUTE = m.route; rui.busy = false; render();
+  } else if (m.do === "choose") {
+    await enPrime([m.asked, m.choices]);
+    ROUTE = null; rui = { q: m.asked || "", busy:false, err:"", why:"", choices: m.choices || [] }; render();
+  } else if (m.do === "add" || m.do === "change") {
+    const P = (m.plans || []).filter(p => p.time), out = m.do === "change" ? (m.ids || []) : [];
+    await enPrime(P.map(p => [p.title || p.place, p.where || p.place, busNo(p.bus)]));
+    const old = curLive().find(p => out.includes(p.id));
+    livePlans = [...curLive().filter(p => !out.includes(p.id)), ...P.map((p, i) => liveCard(p, i, old && old.dur))];
+    render();
+  } else if (m.do === "put") { livePlans = [...curLive(), m.plan]; render(); }
+  else if (m.do === "remove") { livePlans = curLive().filter(p => !(m.ids || []).includes(p.id)); render(); }
+  else if (m.do === "reset") { livePlans = firstLive(); ROUTE = null; rui = { q:"", busy:false, err:"", why:"", choices:null }; ui.adding = false; render(); }
+  else if (m.do === "clear") clearRoute();
+}
+const hm = c => (c || "").replace(/^0(\d)/, "$1");  // 09:05 -> 9:05, as the app writes times
+// 12/8: a bus as it reads on the bus: its number, not the branch in brackets ("1715(청량초 출발)", in English "1715
+// (Departing from …)"); the server sends that apart as via (transit._bus) and it goes in a step's small line
+const busNo = b => { const s = String(b == null ? "" : b), i = s.indexOf("("); return i > 0 ? s.slice(0, i).trim() : s; };
+const busVia = (b, via) => via || (m => m ? m[1].trim() : "")(/\((.*)\)\s*$/.exec(String(b == null ? "" : b)));
+const busLine = bs => bs.map(b => `<span class="nw">${esc(busNo(b.bus))}</span>`).join(" → ");
+const srcLabel = s => s === "live" ? t("live","실시간") : s === "timetable" ? t("timetable","시간표") : t("estimate","예상");
+// 12/6: the route on a map, fitted into the phone between Back and the sheet: Web Mercator at the zoom that just fits
+// (any zoom; the tiles of the nearest whole zoom are drawn a little smaller or larger). Tiles from OpenStreetMap through
+// the booth server (/tile), in grey so the black route and the yellow place stand out. Labels go where they cover the
+// least: right or left of their point, or a row below / above, kept off the markers and the edges
+function mapView(c, R) {
+  const G = R.geo, W = 393, H = 852, PAD = { t: 130, b: 262, l: 40, r: 40 };
+  const pts = [G.from, G.to, ...G.lines.flatMap(l => l.pts)];
+  const X0 = lng => (lng + 180) / 360 * 256;
+  const Y0 = lat => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256; };
+  const xs = pts.map(p => X0(p[1])), ys = pts.map(p => Y0(p[0]));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const zf = Math.min(16, Math.log2(Math.min((W - PAD.l - PAD.r) / Math.max(x1 - x0, 1e-9), (H - PAD.t - PAD.b) / Math.max(y1 - y0, 1e-9))));
+  const zi = Math.max(3, Math.min(16, Math.round(zf))), k = 2 ** zf, ts = 256 * 2 ** (zf - zi), n = 2 ** zi;
+  const ox = (x0 + x1) / 2 * k - (PAD.l + (W - PAD.l - PAD.r) / 2), oy = (y0 + y1) / 2 * k - (PAD.t + (H - PAD.t - PAD.b) / 2);
+  const P = p => [X0(p[1]) * k - ox, Y0(p[0]) * k - oy], f = v => v.toFixed(1);
+  let tiles = "";
+  for (let tx = Math.floor(ox / ts); tx * ts < ox + W; tx++)
+    for (let ty = Math.max(0, Math.floor(oy / ts)); ty * ts < oy + H && ty < n; ty++)
+      tiles += `<img src="${window.ALONG_SERVER || ""}/tile/${zi}/${((tx % n) + n) % n}/${ty}.png" style="left:${f(tx * ts - ox)}px;top:${f(ty * ts - oy)}px;width:${f(ts + .5)}px;height:${f(ts + .5)}px" alt="" onerror="this.remove()">`;
+  const line = l => l.pts.map(p => P(p).map(f).join(",")).join(" ");
+  const svg = `<svg class="mroute" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${G.lines.filter(l => l.kind === "walk").map(l => `<polyline class="mw" points="${line(l)}"/>`).join("")}${
+    G.lines.filter(l => l.kind === "bus").map(l => `<polyline class="mbc" points="${line(l)}"/>`).join("")}${G.lines.filter(l => l.kind === "bus").map(l => `<polyline class="mb" points="${line(l)}"/>`).join("")}</svg>`;
+  const at = (p, cls, inner = "") => { const [x, y] = P(p); return `<div class="${cls}" style="left:${f(x)}px;top:${f(y)}px">${inner}</div>`; };
+  const leads = [], placed = [], keep = (p, r) => { const [x, y] = P(p); placed.push([x - r, y - r, x + r, y + r]); };
+  keep(G.to, 20); keep(G.from, 9); G.boards.forEach(b => { keep(b.at, 9); keep(b.off, 9); });
+  const wide = s => [...s].reduce((w, ch) => w + (/[ㄱ-힝]/.test(ch) ? 12.5 : 7), 0);
+  const label = (p, cls, inner, text) => {
+    const [x, y] = P(p), w = Math.min(230, 58 + wide(text)), h = 30, tries = [];
+    // beside it (right, left), then centred under / over it, then a row lower or higher
+    const mid = v => Math.min(W - 8 - w / 2, Math.max(8 + w / 2, v));  // centred, but pushed back inside the screen
+    tries.push([x + 16, y, 0], [x - 16, y, 1], [mid(x), y + 34, 2], [mid(x), y - 34, 2]);
+    for (const dy of [36, -36, 72, -72]) for (const left of [0, 1]) tries.push([left ? x - 16 : x + 16, y + dy, left]);
+    const box = ([lx, ly, side]) => side === 2 ? [lx - w / 2, ly - h / 2, lx + w / 2, ly + h / 2] : [side ? lx - w : lx, ly - h / 2, side ? lx : lx + w, ly + h / 2];
+    const cost = b => {
+      let c = 60 * (Math.max(0, 8 - b[0]) + Math.max(0, b[2] - (W - 8)) + Math.max(0, 108 - b[1]) + Math.max(0, b[3] - (H - 250)));
+      for (const q of placed) { const ix = Math.min(b[2], q[2]) - Math.max(b[0], q[0]), iy = Math.min(b[3], q[3]) - Math.max(b[1], q[1]); if (ix > 0 && iy > 0) c += ix * iy; }
+      return c;
+    };
+    let best = tries[0], bc = Infinity;
+    tries.forEach((tr, i) => { const c = cost(box(tr)) + i * 2; if (c < bc) { bc = c; best = tr; } });
+    const b = box(best);
+    placed.push(b);
+    if (best[2] === 2 || best[1] !== y)  // not right beside it: a thin line from the point to the label
+      leads.push([x, y, Math.min(b[2], Math.max(b[0], x)), Math.min(b[3], Math.max(b[1], y))]);
+    return `<div class="lab ${cls}${best[2] === 1 ? " left" : best[2] === 2 ? " mid" : ""}" style="left:${f(best[0])}px;top:${f(best[1])}px">${inner}</div>`;
+  };
+  const S = R.steps, buses = S.filter(s => s.kind === "bus"), Pl = R.plan || {};
+  const end = hm(S.length ? S[S.length - 1].end : Pl.arrive_at);
+  // labels: the place first, then each bus where it is boarded
+  let labels = label(G.to, "dl", `<span class="bn">${end}</span><span class="nm">${esc(R.to)}</span>`, end + R.to);
+  G.boards.forEach(b => { labels += label(b.at, "", `<span class="bn">${I.bus('#fff')}${esc(busNo(b.bus))}</span><span class="nm">${hm(b.time)} ${esc(b.name)}</span>`, busNo(b.bus) + hm(b.time) + b.name); });
+  const marks = at(G.from, "dot st") + G.boards.map(b => at(b.off, "dot") + at(b.at, "dot")).join("") + at(G.to, "dest", I.pin('#1F1A00'));
+  const rows = buses.map((b, i) => `<div class="ms"><span class="tm num">${hm(b.start)}</span><span class="bn">${I.bus('#fff')}${esc(busNo(b.bus))}</span><span class="nm">${
+    i ? t(`change at ${esc(b.board_at)}`, `${esc(b.board_at)}에서 갈아타기`) : t(`board at ${esc(b.board_at)}`, `${esc(b.board_at)}에서 타기`)} · ${t(`${b.stops} stops`, `${b.stops}정류장`)}</span></div>`).join("");
+  const leadSvg = `<svg class="mroute" width="${W}" height="${H}">${leads.map(([a, b2, c2, d]) => `<line x1="${f(a)}" y1="${f(b2)}" x2="${f(c2)}" y2="${f(d)}" stroke="#202124" stroke-width="1.5" stroke-opacity=".55"/>`).join("")}</svg>`;
+  return `${status(c.route)}<div class="mapv"><div class="tl">${tiles}</div>${svg}${leadSvg}${marks}${labels}</div>
+    <button class="mback" onclick="closeMap()">${I.back('#191F28')}${t("Steps","단계")}</button>
+    <div class="msheet">
+      <div class="rowx t7" style="color:#6B7684"><span class="one">${t(`To ${esc(R.to)}`, `${esc(R.to)}까지`)}</span><span class="nw">${Pl.total_min ? `${Pl.total_min}${t(" min","분")} · ` : ""}${Pl.transfers ? t(`${Pl.transfers} change${Pl.transfers > 1 ? "s" : ""}`, `환승 ${Pl.transfers}번`) : t("no change","환승 없음")}</span></div>
+      <div class="rowx" style="align-items:flex-end"><span class="mbig num busline${buses.length > 2 ? " sm" : ""}" style="flex:1;min-width:0">${busLine(buses)}</span><span class="mbig num nw">${end}<small>${t("arrive","도착")}</small></span></div>
+      ${rows}
+      <div style="text-align:right;font-size:9px;line-height:12px;color:#8B95A1;margin-top:4px">© OpenStreetMap contributors</div>
+    </div><div class="home"></div>`;
+}
+function liveRoute(c) {
+  const min = t(" min","분"), R = enDeep(ROUTE);
+  const head = `${status(c.route)}<div class="content">
+    <div class="topbar"><span class="t1">${t("Move","이동")}</span>${R || rui.choices || rui.err ? `<button class="pill s12" style="border:0;cursor:pointer;padding:8px 14px" onclick="clearRoute()">${t("New search","새로 찾기")}</button>` : ""}</div>
+    <div class="rsearch"><span style="display:flex;color:var(--mute)">${I.pin('currentColor')}</span>
+      <input id="rq" placeholder="${t("Where to?","어디로 갈까요?")}" value="${esc(en(rui.q))}" oninput="rui.q=this.value" onkeydown="if(event.key==='Enter')findRoute()" enterkeyhint="search" autocomplete="off">
+      <button class="pill lime s12" style="padding:8px 14px" onclick="findRoute()">${t("Find","찾기")}</button></div>
+    <div class="t7 mute" style="margin-top:8px">${t("From UNIST · real buses now · or ask the unit","유니스트에서 · 지금 실제 버스 · 유닛에게 말로 물어봐도 돼요")}</div>`;
+  const tail = `</div>${tabs("route")}`;
+  if (rui.busy) return head + `<div class="card" style="margin-top:14px"><div class="t5">${t("Finding the way…","길 찾는 중…")}</div><div class="t7 mute">${esc(en(rui.q))}</div></div>` + tail;
+  if (rui.choices) {
+    const C = enDeep(rui.choices);
+    return head + `<div class="card" style="margin-top:14px">
+      <div class="rowx"><span class="t5">${t("Which one?","어느 곳인가요?")}</span><span class="t7 mute">${t(`${C.length} places`, `${C.length}곳`)}</span></div>
+      ${C.map((c, i) => `<div class="item" style="cursor:pointer" onclick="pickPlace(${i})"><span class="round" style="background:var(--soft)">${I.pin('currentColor')}</span><div class="grow"><div class="t5 one">${esc(c.name)}</div><div class="t7 mute one">${esc([c.sub, c.cat].filter(Boolean).join(" · "))}</div></div><span class="t7 mute num nw">${c.km} km</span></div>`).join("")}
+    </div><div class="t7 mute" style="margin-top:10px">${t("Tap one to see the bus route.","누르면 그곳까지 버스 길을 보여 줘요.")}</div>` + tail;
+  }
+  if (rui.err) {
+    const W = {
+      here:    [t("You're at UNIST now","지금 유니스트에 있어요"), t("Try another place.","다른 곳을 찾아보세요.")],
+      outside: [t("That's outside Ulsan","울산 밖이에요"), t(`${esc(en(rui.where || ""))} · Ulsan buses don't go there.`, `${esc(rui.where || "")} · 울산 버스로는 갈 수 없어요.`)],
+      noroute: [t("No bus route right now","지금은 버스 길이 없어요"), t("The buses may have stopped for the night.","지금 시간에 다니는 버스가 없을 수 있어요.")],
+      offline: [t("Not connected","연결되지 않았어요"), t("The booth server isn't answering.","부스 서버가 응답하지 않아요.")],
+    }[rui.why] || [t("Couldn't find it in Ulsan","울산에서 못 찾았어요"), t("Try another name, like a stop or a building.","정류장이나 건물 이름으로 다시 찾아보세요.")];
+    return head + `<div class="card" style="margin-top:14px"><div class="t5">${W[0]}</div><div class="t7 mute">${W[1]}</div></div>` + tail;
+  }
+  if (!R) {
+    const TRY = [["Gongeoptap","공업탑"], ["Ulsan University","울산대학교"], ["Taehwagang Station","태화강역"], ["Samsan","삼산"], ["Starbucks","스타벅스"]];
+    return head + `<div class="t5" style="margin-top:20px">${t("Try","이렇게 찾아보세요")}</div>
+      <div class="chips" style="margin-top:8px">${TRY.map(([en, ko]) => `<button class="s12" onclick="findRoute('${ko}')">${t(en, ko)}</button>`).join("")}</div>` + tail;
+  }
+  if (rui.map && R.geo && R.geo.lines.length) return mapView(c, R);
+  const S = R.steps, buses = S.filter(s => s.kind === "bus"), first = buses[0] || {}, P = R.plan || {};
+  const start = hm(S.length ? S[0].start : R.now), end = hm(S.length ? S[S.length - 1].end : P.arrive_at);
+  const toMin = c2 => { const [h, m] = (c2 || "0:0").split(":").map(Number); return h * 60 + m; };
+  const wait = first.start ? toMin(first.start) - toMin(R.now) : 0;
+  // 12/8: names wrap in the steps (a list has room), the bus is its number with the branch (via) in the small line
+  const item = s => s.kind === "bus"
+    ? `<div class="item"><span class="t6 num" style="width:44px;flex:none">${hm(s.start)}</span><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t(`Bus ${esc(busNo(s.bus))} · ${s.stops} stops`, `${esc(busNo(s.bus))}번 · ${s.stops}정류장`)}</div><div class="t7 mute" style="overflow-wrap:anywhere">${(v => v ? `${esc(v)} · ` : "")(busVia(s.bus, s.via))}${esc(s.board_at)} → ${esc(s.get_off_at || R.to)} · ${srcLabel(s.source)}</div></div></div>`
+    : `<div class="item"><span class="t6 num" style="width:44px;flex:none">${hm(s.start)}</span><span class="round" style="background:var(--soft)">${I.arrow('currentColor')}</span><div class="grow"><div class="t5 two">${t(`Walk to ${esc(s.to || R.to)}`, `${esc(s.to || R.to)}까지 걷기`)}</div><div class="t7 mute">${s.m} m · ${s.min}${min}</div></div></div>`;
+  // the summary (12/8): where to on one line, where from on the next, then the bus numbers (smaller for three or more)
+  return head + `
+    <div class="panel violet" style="margin-top:14px">
+      <div class="t5 one">${t(`To ${esc(R.to)}`, `${esc(R.to)}까지`)}</div>
+      <div class="t7 one" style="opacity:.8">${t(`from ${esc(first.board_at || R.from)}`, `${esc(first.board_at || R.from)}에서`)} · ${srcLabel(first.source)}</div>
+      <div class="${buses.length > 2 ? "t2" : "t1"} num busline" style="margin-top:6px">${busLine(buses)}</div>
+      <div class="rowx s12" style="opacity:.85;margin-top:8px"><span>${P.transfers ? t(`${P.transfers} change${P.transfers > 1 ? "s" : ""}`, `환승 ${P.transfers}번`) : t("no change","환승 없음")}</span>${P.fare_won ? `<span>${P.fare_won.toLocaleString()}${t(" won","원")}</span>` : ""}</div>
+    </div>
+    <div class="split">
+      <div class="tile" style="background:var(--card)"><span class="t7 mute">${t("Board","탑승")}</span><div><div class="t1 num">${hm(first.start) || start}</div><div class="t7 mute">${wait > 0 ? t(`in ${wait} min`, `${wait}분 뒤`) : t("now","지금")}</div></div></div>
+      <div class="tile lime"><span class="t7">${t("Arrive","도착")}</span><div><div class="t1 num">${end}</div><div class="t7">${P.total_min ? `${P.total_min}${min}` : ""}</div></div></div>
+    </div>
+    ${R.geo && R.geo.lines.length ? `<button class="mapbtn" onclick="openMap()"><span class="round" style="background:var(--soft)">${I.map('currentColor')}</span><span class="grow t5">${t("See it on the map","지도로 자세히 보기")}</span><span class="t5 mute">›</span></button>` : ""}
+    <div class="card">
+      <div class="rowx"><span class="t5">${t("Steps","단계")}</span><span class="t7 mute">${start} – ${end}</span></div>
+      ${S.map(item).join("")}
+      <div class="item"><span class="t6 num" style="width:44px;flex:none">${end}</span><span class="round" style="background:var(--lime)">${I.pin('#1F1A00')}</span><div class="grow"><div class="t5 two">${t(`${esc(R.to)}, arrive`, `${esc(R.to)} 도착`)}</div></div></div>
+    </div>` + tail;
+}
+window.resetPlans = () => { plans = DEFAULT; save(); };
+
+/* ---------- screens ---------- */
+// Home's heading greets by the time of day (12/1, 경석: "더 이모셔널하게"), "Today" before
+const greet = m => m < 12 * 60 ? t("Good morning","좋은 아침이에요") : m < 18 * 60 ? t("Good afternoon","좋은 오후예요") : t("Good evening","편안한 저녁이에요");
+function screens() {
+  const P = planned(), next = P[0];
+  return [
+{ n:"00", tab:"", title:t("Splash","첫 화면"), ground:"white",
+  say:t("(a short tone) — Along is on.","(짧은 신호음) — Along 켜졌어요."),
+  what:t("Opening the app: the mark only. Light: all black. Dark: a white, l yellow.","앱을 열 때: 로고만. 라이트는 모두 검정, 다크는 a 흰색 · l 노랑."),
+  html:()=>`${status("8:39")}<div class="splash"><img class="lt" src="../brand/along_logo_mark.svg" alt="Along"><img class="dk" src="../brand/along_logo_mark_white_lime.svg" alt="Along"></div><div class="home"></div>`},
+
+{ n:"01", tab:"home", title:t("Home · dashboard","홈 · 대시보드"),
+  say:t("Good morning. Three plans today. Leave at 9:40 for your 10:30 class, no need to rush.","좋은 아침이에요. 오늘 일정은 세 개예요. 10:30 수업에는 9:40에 나가면 되니까 천천히 준비하세요."),
+  what:t("A dashboard of widgets (bento): the next move (black = bus), the next plan (yellow = place), the unit, the day as one bar, the bus you depend on, tomorrow. Each widget opens its tab.","위젯으로 된 대시보드 (벤토): 다음 이동 (검정 = 버스), 다음 일정 (노랑 = 장소), 유닛, 하루 막대, 오늘 타는 버스, 내일. 위젯을 누르면 해당 탭으로."),
+  html:()=>{ const c = sc(), mv = c.move, nx = P[c.done], co = mv.kind === "coral";
+  return `${status(c.now)}<div class="content">
+    <div class="topbar"><span style="display:flex;gap:10px;align-items:center"><img class="logo-lt" src="../brand/along_logo_mark.svg" alt="" style="width:30px"><img class="logo-dk" src="../brand/along_logo_mark_white_lime.svg" alt="" style="width:30px"><span class="t7 mute">${dayLabel()}</span></span><span class="icon">${I.plus('currentColor')}</span></div>
+    <div class="t1" style="margin-top:6px">${greet(c.m)}</div>
+    <div class="bento">
+      <div class="w wide ${mv.kind}">
+        <div class="rowx"><span class="t7" style="opacity:.8">${mv.label}</span>${mv.bus ? `<span class="pill white s12"${co ? ' style="color:var(--coral)"' : ''}>${I.bus(co ? '#F26B4F' : '#202124')} ${esc(busNo(mv.bus))}</span>` : ""}</div>
+        <div class="t1 one">${mv.big}</div>
+        <div class="rowx t6"><span class="num">${mv.from}</span><span style="opacity:.6">→</span><span class="num" style="color:${co ? '#fff' : 'var(--lime)'}">${mv.to}</span></div>
+      </div>
+      ${nx ? `<div class="w lime">
+        <span class="t7">${t("Next plan","다음 일정")}</span>
+        <div style="min-width:0"><div class="t3 num">${nx.time}</div><div class="t6 two">${nx.title}</div><div class="t7" style="opacity:.75">${c.spare != null ? t(`${c.spare} min spare`, `${c.spare}분 여유`) : untilPlan(nx.at - c.m)}</div></div>
+      </div>` : `<div class="w done">
+        <span class="t7 mute">${t("Plans","일정")}</span>
+        ${SCENE === "live" && !P.length ? `<div><div class="t3 num">0</div><div class="t6">${t("No plans yet","아직 일정 없음")}</div><div class="t7 mute">${t("Ask the unit to add one","유닛에게 넣어 달라고 해 보세요")}</div></div>`
+        : `<div><div class="t3 num">${P.length}/${P.length}</div><div class="t6">${t("All done","모두 끝")}</div><div class="t7 mute">${SCENE === "live" ? t("for today","오늘은") : t("one re-plan","한 번 다시 맞춤")}</div></div>`}
+      </div>`}
+      <div class="w">
+        <div class="rowx"><span class="t7 mute">${t("Unit","유닛")}</span>${I.ear('currentColor')}</div>
+        <div><div class="t3 num">${c.batt}%</div><div class="meter"><i style="width:${c.batt}%"></i></div><div class="t7 mute" style="margin-top:6px">${t("on · Ear Hook M","연결됨 · 고리 M")}</div></div>
+      </div>
+      <div class="w wide short">
+        <div class="rowx"><span class="t7 mute">${t("Your day","하루")}</span><span class="t7 mute">${c.done ? t(`${c.done} of ${P.length} done`, `${P.length}개 중 ${c.done}개 끝`) : (P.length ? t(`${P.length} plan${P.length === 1 ? "" : "s"}`, `${P.length}개 일정`) : t("No plans yet","아직 일정 없음"))}</span></div>
+        <div>${dayBar(c.m)}</div>
+      </div>
+      <div class="w short2">
+        <span class="t7 mute">${t("Bus 1115","1115번")}</span>
+        <div><div class="t3 num">41<span class="t6"> ${t("min","분")}</span></div><div class="t7 mute">${t("between buses","배차 간격")}</div></div>
+      </div>
+      <div class="w short2">
+        <span class="t7 mute">${SCENE === "live" ? (d => t(`Tomorrow · ${d.toLocaleDateString("en-GB", { weekday:"short" })}`, `내일 · ${"일월화수목금토"[d.getDay()]}`))(new Date(Date.now() + 864e5)) : t("Tomorrow · Sat","내일 · 토")}</span>
+        <div><div class="t3 num">10:20</div><div class="t7 mute">${t('first leave · <span style="white-space:nowrap">11:00 part-time</span>','첫 출발 · <span style="white-space:nowrap">11:00 아르바이트</span>')}</div></div>
+      </div>
+    </div>
+  </div>${tabs("home")}`; }},
+
+{ n:"02", tab:"plan", title:t("Plan · try it","계획 · 직접 해 보기"),
+  say:t("Added. Library at 3:00 · leave 2:26 on bus 124.","추가했어요. 3시 도서관, 2시 26분에 124번 타요."),
+  what:t("Plans as a stack of cards, in time order (the next one on top, yellow). Between cards, the bus that links them (black). Try it: + Add, pick a place and time; Along works out the bus and when to leave, and marks a clash if two plans don't fit. Your limits (changes, walking) are set once under the date; Along only picks buses inside them. Home updates too. (Saved in this browser.)","일정을 시간 순서로 쌓은 카드 (맨 위가 다음 일정, 노랑). 카드 사이에는 둘을 잇는 버스 (검정). 직접 해 보기: + 추가 → 장소 · 시각. Along이 탈 버스와 나갈 시각을 계산하고, 안 맞으면 겹침으로 표시해요. 날짜 밑의 내 기준 (환승 · 걷기) 은 한 번 정해 두면 Along이 그 안에서만 버스를 골라요. 홈도 같이 바뀌어요. (이 브라우저에 저장)"),
+  html:()=>{ const c = sc();
+  return `${status(c.plan)}<div class="content">
+    <div class="topbar"><span class="t1">${t("Plan","계획")}</span><button class="pill lime s12" style="border:0;cursor:pointer;padding:8px 14px" onclick="openAdd()">${I.plus('#1F1A00')} ${t("Add","추가")}</button></div>
+    <div class="rowx" style="margin-top:2px"><span class="t7 mute">${`${dayLabel()}${t(" · synced with calendar"," · 캘린더 + 직접 추가")}`}</span></div>
+    <div class="limits"><span class="pill s12">${I.bus('currentColor')} ${t("Up to 1 change","환승 1번까지")}</span><span class="pill s12">${I.arrow('currentColor')} ${t("Walk up to 10 min","걷기 10분까지")}</span></div>
+    <div class="stack">
+      ${P.map((r, i) => { const done = i < c.done, replanned = r.place === "dentist" && SCENE >= 4; return `
+      <div class="link ${done ? 'done' : ''}">${replanned
+        ? `<span class="pill violet s12">${I.bus('#fff')} 60</span><span class="t7 grow">${t("12:23 · change at Taehwa · 33 min","12:23 출발 · 태화 환승 · 33분")}</span><span class="pill coral s12">${t("Re-planned","다시 맞춤")}</span>`
+        : `<span class="pill violet s12">${I.bus('#fff')} ${esc(en(busNo(r.P.bus)))}</span><span class="t7 grow one">${t(`leave ${clock(r.leave)} · ${r.P.min} min`, `${clock(r.leave)} 출발 · ${r.P.min}분`)}</span>${r.state === "clash" ? `<span class="pill coral s12">${t("Clash","겹침")}</span>` : r.state === "tight" ? `<span class="pill s12" style="background:var(--card);color:var(--ink2)">${t("Tight","빠듯")}</span>` : ""}`}</div>
+      <div class="scard ${done ? 'done' : i === c.done ? 'lime' : ''}" style="z-index:${20 - i}">
+        <div class="rowx"><span class="t2 num">${r.time}</span>${done ? `<span class="pill grey s12">${t("Done","끝남")}</span>` : `<button class="x s12" onclick="removePlan(${r.id})" aria-label="remove">×</button>`}</div>
+        <div class="t5 two">${r.title}</div>
+        <div class="t7" style="opacity:.7;display:flex"><span class="one">${t(...r.P.where)}</span><span class="nw">&nbsp;· ${t(`${r.dur} min`, `${r.dur}분`)}</span></div>
+      </div>`; }).join("")}
+      ${(() => { const h = home(); return h ? `
+      <div class="link"><span class="pill violet s12">${I.bus('#fff')} ${esc(en(busNo(h.bus)))}</span><span class="t7 grow one">${t(`leave ${clock(h.leave)} · ${h.min} min`, `${clock(h.leave)} 출발 · ${h.min}분`)}</span></div>
+      <div class="scard back"><span class="round" style="background:var(--soft)">${I.home('currentColor')}</span><div class="grow"><div class="t5">${t("Home","집")}</div><div class="t7 mute one">${SCENE === "live" && P.length ? t(`Gulhwa · back after ${P[P.length - 1].title}`, `굴화 · ${P[P.length - 1].title} 끝나고 귀가`) : t("Gulhwa · back after Part-time","굴화 · 아르바이트 끝나고 귀가")}</div></div><span class="t3 num">${clock(h.arrive)}</span></div>` : ""; })()}
+    </div>
+  </div>
+  ${ui.adding ? `<div class="scrim" onclick="closeAdd()"></div><div class="sheet">
+    <div class="t3">${t("Add a plan","일정 추가")}</div>
+    <div class="field"><label class="t7">${t("What","무엇")}</label><input id="pname" placeholder="${t("e.g. Study group","예: 스터디")}" value="${ui.name}" oninput="ui.name=this.value"></div>
+    <div class="field"><label class="t7">${t("Where","어디")}</label><div class="chips">${Object.entries(PLACES).map(([k, v]) => `<button class="s12 ${ui.place === k ? 'on' : ''}" onclick="pick('place','${k}')">${t(...v.name)}</button>`).join("")}</div></div>
+    <div class="split" style="margin-top:0">
+      <div class="field"><label class="t7">${t("When","언제")}</label>${(() => { const [h, m] = ui.time.split(":").map(Number);
+        // 12/8 (경석 "무조건 24시간제"): two selects, not <input type="time">, which Chrome in Korean shows as 오전 / 오후
+        return `<div class="hm"><select aria-label="${t("Hour","시")}" onchange="ui.time=String(this.value).padStart(2,'0')+':'+ui.time.split(':')[1]">${
+          Array.from({ length: 18 }, (_, i) => i + 6).map(x => `<option value="${x}" ${x === h ? "selected" : ""}>${String(x).padStart(2, "0")}</option>`).join("")}</select><span class="t5">:</span><select aria-label="${t("Minute","분")}" onchange="ui.time=ui.time.split(':')[0]+':'+this.value">${
+          ["00", "10", "20", "30", "40", "50"].map(x => `<option value="${x}" ${Number(x) === m ? "selected" : ""}>${x}</option>`).join("")}</select></div>`; })()}</div>
+      <div class="field"><label class="t7">${t("How long","얼마나")}</label><div class="chips">${[30, 60, 120].map(d => `<button class="s12 ${ui.dur === d ? 'on' : ''}" onclick="pick('dur',${d})">${d}${t("m","분")}</button>`).join("")}</div></div>
+    </div>
+    <div class="btnrow"><button class="btn ghost t5" onclick="closeAdd()">${t("Cancel","취소")}</button><button class="btn main t5" onclick="addPlan()">${t("Add","추가")}</button></div>
+  </div>` : ""}
+  ${tabs("plan")}`; }},
+
+{ n:"03", tab:"route", title:t("Route","경로"), ground:"white",
+  say:t("Leave in 12 minutes, no rush. Bus 1115 is three stops away.","12분 뒤에 나가요, 천천히 하세요. 1115가 세 정류장 전이에요."),
+  what:t("The move in full: the bus and where it is (three stops away = three gaps), whether that time is live or from the timetable, when to leave, the spare time at the plan, every step with its clock time.","이번 이동 전체: 탈 버스와 위치 (세 정류장 전 = 세 칸), 그 시각이 실시간인지 시간표인지, 나갈 시각, 일정 전 여유, 단계마다 시각."),
+  html:()=>{ const c = sc(), min = t(" min","분");
+  if (SCENE === "live") return liveRoute(c);
+  if (SCENE === 6) return `${status(c.route)}<div class="content">
+    <div class="topbar"><span class="t1">${t("Moves","이동")}</span><span class="pill lime s12">${t("Today done","오늘 끝")}</span></div>
+    <div class="panel violet">
+      <div class="rowx"><span class="t5">${t("Today","오늘")}</span><span class="t7" style="opacity:.8">${dayLabel()}</span></div>
+      <div class="t1" style="margin-top:4px">${t("4 moves","이동 4번")}</div>
+      <div class="t6" style="opacity:.85">${t("all on time · one re-plan","모두 제시간 · 한 번 다시 맞춤")}</div>
+    </div>
+    <div class="split">
+      <div class="tile" style="background:var(--card)"><span class="t7 mute">${t("On buses","버스 탄 시간")}</span><div><div class="t1 num">2:00</div><div class="t7 mute">${t("waited 6 min","기다림 6분")}</div></div></div>
+      <div class="tile lime"><span class="t7">${t("Tomorrow · Sat","내일 · 토")}</span><div><div class="t1 num">10:20</div><div class="t7">${t("leave · 11:00 part-time","출발 · 11:00 아르바이트")}</div></div></div>
+    </div>
+    <div class="card">
+      <div class="rowx"><span class="t5">${t("Today's moves","오늘 이동")}</span><span class="t7 mute">4</span></div>
+      <div class="item"><span class="t6 num" style="width:44px">9:40</span><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("1115 → Design Studio","1115 → 디자인 스튜디오")}</div><div class="t7 mute">${t("arrived 10:24 · 6 min spare","10:24 도착 · 6분 여유")}</div></div></div>
+      <div class="item"><span class="t6 num" style="width:44px">12:23</span><span class="round" style="background:var(--coral)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("60 → Dentist","60번 → 치과")}</div><div class="t7 mute">${t("re-planned · arrived 12:56","다시 맞춤 · 12:56 도착")}</div></div></div>
+      <div class="item"><span class="t6 num" style="width:44px">17:22</span><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("1115 → Part-time","1115 → 아르바이트")}</div><div class="t7 mute">${t("arrived 17:52 · 8 min spare","17:52 도착 · 8분 여유")}</div></div></div>
+      <div class="item"><span class="t6 num" style="width:44px">20:08</span><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("1115 → Home","1115 → 집")}</div><div class="t7 mute">${t("arrived 20:40","20:40 도착")}</div></div></div>
+    </div>
+  </div>${tabs("route")}`;
+  const atStop = SCENE === 2, early = SCENE === 1;
+  const where = early
+    ? `<div class="t5" style="margin-top:14px">${t("Gulhwa 9:47 · then 10:28","굴화 9:47 · 다음 차 10:28")}</div>
+       <div class="rowx s12" style="opacity:.85;margin-top:8px"><span>${t("not set out yet","아직 출발 전")}</span><span>${t("every 41 min","41분마다")}</span></div>`
+    : atStop
+    ? `<div class="stops"><span class="bus">${I.bus('#202124')}</span><b class="seg"></b><i class="mine"></i></div>
+       <div class="rowx s12" style="opacity:.85"><span>${t("pulling in","들어오는 중")}</span><span>${t("1 stop","한 정류장")}</span><span>${t("Gulhwa 9:47","굴화 9:47")}</span></div>`
+    : `<div class="stops"><span class="bus">${I.bus('#202124')}</span><b class="seg"></b><i class="node"></i><b class="seg"></b><i class="node"></i><b class="seg"></b><i class="mine"></i></div>
+       <div class="rowx s12" style="opacity:.85"><span>${t("now at Samho","지금 삼호")}</span><span>${t("3 stops","세 정류장")}</span><span>${t("Gulhwa 9:47","굴화 9:47")}</span></div>`;
+  const leave = atStop ? [t("Board","탑승"), "9:47", t("now","지금")] : [t("Leave","출발"), "9:40", early ? t("in 60 min","60분 뒤") : t("in 12 min","12분 뒤")];
+  return `${status(c.route)}<div class="content">
+    <div class="topbar"><span class="icon">${I.back('currentColor')}</span><span class="c t6">${t("To Design Studio","디자인 스튜디오로")}</span><span class="icon">${I.share('currentColor')}</span></div>
+    <div class="panel violet">
+      <div class="rowx"><span class="t5">${t("Bus","버스")}</span><span class="t7" style="opacity:.8">${t("towards UNIST","UNIST 방면")} · ${early ? t("timetable","시간표") : t("live","실시간")}</span></div>
+      <div class="t1 num" style="margin-top:4px">1115</div>
+      ${where}
+    </div>
+    <div class="split">
+      <div class="tile" style="background:var(--card)"><span class="t7 mute">${leave[0]}</span><div><div class="t1 num">${leave[1]}</div><div class="t7 mute">${leave[2]}</div></div></div>
+      <div class="tile lime"><span class="t7">${t("Spare","여유")}</span><div><div class="t1 num">6<span class="t6"> ${t("min","분")}</span></div><div class="t7">${t("at 10:24 for 10:30","10:24 도착 · 10:30 수업")}</div></div></div>
+    </div>
+    <div class="card">
+      <div class="rowx"><span class="t5">${t("Steps","단계")}</span><span class="t7 mute">9:40 – 10:24 · 44${min}</span></div>
+      <div class="item"${atStop ? ' style="opacity:.45"' : ''}><span class="t6 num" style="width:44px">9:40</span><span class="round" style="background:var(--soft)">${I.arrow('currentColor')}</span><div class="grow"><div class="t5">${t("Walk to Gulhwa stop","굴화 정류장까지 걷기")}</div><div class="t7 mute">400 m · 5${min}</div></div></div>
+      <div class="item"><span class="t6 num" style="width:44px">9:47</span><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("Bus 1115 · 14 stops","1115번 · 14정류장")}</div><div class="t7 mute">${t("27 min · Along calls your stop","27분 · 내릴 곳은 Along이 알려 줌")}</div></div></div>
+      <div class="item"><span class="t6 num" style="width:44px">10:14</span><span class="round" style="background:var(--lime)">${I.pin('#1F1A00')}</span><div class="grow"><div class="t5">${t("UNIST, walk to Bldg 110","UNIST 하차 · 110동까지")}</div><div class="t7 mute">10${min}</div></div></div>
+    </div>
+  </div>${tabs("route")}`; }},
+
+{ n:"04", tab:"route", title:t("On the move","이동 중"), light:true,
+  say:t("Almost there. UNIST is next, so press the bell.","거의 다 왔어요. 다음은 UNIST예요, 벨 눌러 주세요."),
+  what:t("On the bus (violet, the whole screen). One stop left = two circles: where the bus is now, and your stop next (yellow). Below, what the unit saw and heard.","버스 안 (화면 전체가 검정). 한 정류장 남음 = 원 두 개: 지금 정류장, 다음 = 내릴 곳 (노랑). 아래는 유닛이 보고 들은 것."),
+  html:()=>`<div style="position:absolute;inset:0;background:var(--violet)"></div>${status("10:11", true)}<div class="content on-color" style="color:#fff">
+    <div class="topbar"><span class="pill s12" style="background:rgba(255,255,255,.18);color:#fff">${I.bus('#fff')} ${t("On 1115","1115 탑승 중")}</span><span class="t7" style="opacity:.8">${t("get off 10:14","10:14 하차")}</span></div>
+    <div class="t1" style="margin-top:8px">${t("1 stop to go","한 정류장 남음")}</div>
+    <div class="big2"><span class="c t6" style="background:rgba(255,255,255,.2)">${t("Banyeon","반연")}</span><b class="seg"></b><span class="c t6" style="background:var(--lime);color:var(--lime-ink)">UNIST</span></div>
+    <div class="rowx s12" style="margin-top:8px;opacity:.8"><span>${t("now","지금")}</span><span>${t("12 stops since Gulhwa","굴화부터 12정거장")}</span><span>${t("next · yours","다음 · 내릴 곳")}</span></div>
+    <div class="card" style="margin-top:22px;color:var(--ink)">
+      <div class="rowx"><span class="t5">${t("Noticed by the unit","유닛이 알아본 것")}</span><span class="t7 mute">3</span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.wave('currentColor')}</span><div class="grow"><div class="t5">${t("“Next stop: UNIST”","“다음 정류장은 UNIST”")}</div><div class="t7 mute">${t("Heard · your stop is next","들음 · 다음에 내려요")}</div></div><span class="t7 mute num">10:11</span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.wave('currentColor')}</span><div class="grow"><div class="t5">${t("“Thank you”","“감사합니다”")}</div><div class="t7 mute">${t("Heard · card reader, on board","들음 · 카드 단말기, 탑승 확인")}</div></div><span class="t7 mute num">9:48</span></div>
+      <div class="item"><span class="round" style="background:var(--violet)">${I.eye('#fff')}</span><div class="grow"><div class="t5">${t("Bus 1115","1115번 버스")}</div><div class="t7 mute">${t("Seen · right number, right direction","봄 · 번호 · 방향 맞음")}</div></div><span class="t7 mute num">9:47</span></div>
+    </div>
+  </div>${tabs("route")}`},
+
+{ n:"05", tab:"route", title:t("Re-plan","다시 맞추기"), ground:"white",
+  say:t("You missed bus 1115. That's okay, I found another way. Bus 60 still gets you to the dentist on time. Shall we take it?","1115를 놓쳤네요. 괜찮아요, 다른 길 찾아 뒀어요. 60번 타면 치과에 제때 가요. 60번 탈까요?"),
+  what:t("Something slipped (coral). Three ways out, found again from where you are, compared on arrival time against the dentist at 13:00; each time says whether it is live, an estimate or from the timetable; one suggested, keeping the old bus is one of the three. You decide, with a tap on the unit or here.","일정이 어긋남 (코럴). 지금 위치에서 다시 찾은 세 가지 방법을 13:00 치과 기준 도착 시각으로 비교해요. 시각마다 실시간 · 예상 · 시간표 중 무엇인지 붙이고, 하나를 권하되 원래 버스 기다리기도 셋 중 하나예요. 고르는 건 사용자: 유닛을 톡 하거나 여기서."),
+  html:()=>`${status("12:22")}<div class="content">
+    <div class="topbar"><span class="icon">${I.back('currentColor')}</span><span class="c t6">${t("Re-plan","다시 맞추기")}</span><span style="width:38px"></span></div>
+    <div class="panel coral">
+      <span class="pill s12" style="background:rgba(255,255,255,.22);color:#fff">${t("Missed 1115 · 12:21","1115 놓침 · 12:21")}</span>
+      <div class="t1" style="margin-top:12px">${t("Dentist 13:00","치과 13:00")}</div>
+      <div class="t5" style="opacity:.9">${t("Don't worry, bus 60 still makes it.","걱정 마세요, 60번이면 제때 가요.")}</div>
+    </div>
+    <div class="card" style="padding:4px 18px">
+      <div class="rowx basis"><span class="t7 mute">${t("Found again from where you are","지금 위치에서 다시 찾았어요")}</span><span class="t7 mute num">12:22</span></div>
+      <div class="item"><span class="round" style="background:var(--violet)">${I.bus('#fff')}</span><div class="grow"><div class="t5">${t("Bus 60 · change at Taehwa","60번 · 태화에서 환승")}</div><div class="t7 mute">${t("leave now · live","지금 출발 · 실시간")}</div></div><div style="text-align:right"><div class="t5 num">12:56</div><div class="s12" style="color:var(--ok)">${t("on time","제시간")}</div></div></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.arrow('currentColor')}</span><div class="grow"><div class="t5">${t("Taxi","택시")}</div><div class="t7 mute">${t("₩9,800 · estimate","₩9,800 · 예상")}</div></div><div style="text-align:right"><div class="t5 num">12:48</div><div class="s12" style="color:var(--ok)">${t("on time","제시간")}</div></div></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.bus('currentColor')}</span><div class="grow"><div class="t5">${t("Wait for 1115","1115 기다리기")}</div><div class="t7 mute">${t("13:02 · timetable","13:02 · 시간표")}</div></div><div style="text-align:right"><div class="t5 num">13:40</div><div class="s12" style="color:var(--coral)">${t("40 min late","40분 지각")}</div></div></div>
+    </div>
+    <button class="cta violet t5"><span class="round" style="background:#fff">${I.play('#191F28')}</span><span class="grow">${t("Take bus 60","60번 타기")}</span><span class="t7" style="opacity:.8">${t("or tap the unit","또는 유닛 톡")}</span></button>
+    <button class="cta t5" style="background:var(--card);color:var(--ink)"><span class="round" style="background:var(--soft)">${I.share('currentColor')}</span><span class="grow">${t("Tell the clinic","병원에 알리기")}</span><span class="t7 mute">${t("arriving 12:56","12:56 도착 예정")}</span></button>
+  </div>${tabs("route")}`},
+
+{ n:"06", tab:"route", title:t("Between plans","일정 사이"), ground:"white",
+  say:t("You have 46 minutes free. Grab a coffee near Samsan stop and relax. I'll call you at 17:15.","46분 여유가 있어요. 삼산 정류장 근처에서 커피 한잔하며 쉬세요. 17:15에 불러 드릴게요."),
+  what:t("Buses every 41 minutes make long gaps. How long there is, each 1115 on a time line (black = the one you take, coral = now), the move, and when the unit calls you.","배차 41분이면 빈 시간이 길어요. 남은 시간, 시간 축 위의 1115 (검정 = 탈 버스, 코럴 = 지금), 이번 이동, 유닛이 부를 시각."),
+  html:()=>`${status("16:36")}<div class="content">
+    <div class="topbar"><span class="t7 mute">${t("Free time","빈 시간")}</span><span class="pill s12" style="background:var(--card);color:var(--ink2)">${I.ear('currentColor')} ${t("will call 17:15","17:15에 부름")}</span></div>
+    <div class="t1" style="margin-top:8px"><span style="background:var(--lime);color:var(--lime-ink);border-radius:8px;padding:0 6px">${t("46 min","46분")}</span> ${t("free","여유")}</div>
+    <div class="t5r mute">${t("Relax until Part-time at 18:00. I'll call you.","18:00 아르바이트 전까지 편하게 쉬세요.<br>때 되면 불러 드릴게요.")}</div>
+    <div class="card">
+      <div class="rowx"><span class="t5">${t("1115 at Samsan","삼산 1115")}</span><span class="t7 mute">${t("every 41 min","41분마다")}</span></div>
+      <div class="deps"><i class="axis"></i>
+        ${[[15.17,0],[15.85,0],[16.53,0],[17.37,1],[18.05,0],[18.73,0]].map(([h, m]) => `<i class="d${m ? ' mine' : ''}" style="left:${(h - 15) / 4 * 100}%"></i>`).join("")}
+        <i class="nowl" style="left:${(16.6 - 15) / 4 * 100}%"></i></div>
+      <div class="ticks s13"><span>15:00</span><span>16:00</span><span>17:00</span><span>18:00</span><span>19:00</span></div>
+    </div>
+    <div class="split">
+      <div class="tile violet"><span class="t7" style="opacity:.8">${t("Bus 1115","1115번")}</span><div><div class="t3 num">17:22</div><div class="t7" style="opacity:.8">${t("arrive Seongnam-dong 17:52","성남동 17:52 도착")}</div></div></div>
+      <div class="tile" style="background:var(--card)"><span class="t7 mute">${t("Unit calls","유닛이 부름")}</span><div><div class="t3 num">17:15</div><div class="t7 mute">${t("stay within 5 min of the stop","정류장 5분 거리 안에")}</div></div></div>
+    </div>
+  </div>${tabs("route")}`},
+
+{ n:"07", tab:"home", title:t("Day summary","하루 요약"),
+  say:t("Four moves today, all on time. Nice work. Tomorrow is Saturday: leave at 10:20. Rest well.","오늘 네 번 이동, 모두 제시간이었어요. 수고했어요. 내일은 토요일, 10:20에 나가면 돼요. 푹 쉬세요."),
+  what:t("The day counted like a health app: each move split into walk · wait · ride (ride = black), waiting time, time on buses, and tomorrow's first departure.","건강 앱처럼 세는 하루: 이동마다 걷기 · 기다림 · 버스 (버스 = 검정), 기다린 시간, 버스 탄 시간, 내일 첫 출발."),
+  html:()=>`${status("21:05")}<div class="content">
+    <div class="topbar"><span class="t7 mute">${dayLabel()}</span><span class="pill s12" style="background:var(--card);color:var(--ink2)">${t("Summary","요약")}</span></div>
+    <div class="t1" style="margin-top:8px"><span style="background:var(--lime);color:var(--lime-ink);border-radius:8px;padding:0 6px">${t("4 of 4","4번 모두")}</span> ${t("on time","제시간")}</div>
+    <div class="t5r mute">${t("Nice work today, with one re-plan.","오늘도 수고했어요. 한 번 다시 맞췄어요.")}</div>
+    <div class="card">
+      <div class="rowx"><span class="t5">${t("Minutes, by move","이동별 시간")}</span><span class="s12 mute">${t("walk · wait · ride","걷기 · 기다림 · 버스")}</span></div>
+      ${[[t("Design Studio","디자인 스튜디오"),15,2,27],[t("Dentist","치과"),7,4,36],[t("Part-time","아르바이트"),2,0,30],[t("Home","집"),5,0,27]].map(([n, w, a, r]) => `
+      <div style="margin-top:12px"><div class="rowx t7"><span>${n}</span><span class="mute num">${w + a + r}${t(" min","분")}</span></div>
+      <div class="tbar" style="margin-top:6px;height:12px"><span style="left:0;width:${w * 2}%;background:var(--walk)"></span><span style="left:${w * 2}%;width:${a * 2}%;background:var(--coral)"></span><span style="left:${(w + a) * 2}%;width:${r * 2}%;background:var(--violet)"></span></div></div>`).join("")}
+    </div>
+    <div class="split">
+      <div class="tile" style="background:var(--card);height:120px"><span class="t7 mute">${t("Waiting","기다림")}</span><div class="t1 num">6<span class="t6"> ${t("min","분")}</span></div></div>
+      <div class="tile violet" style="height:120px"><span class="t7" style="opacity:.8">${t("On buses","버스 탄 시간")}</span><div class="t1 num">2:00</div></div>
+    </div>
+    <button class="cta lime t5"><span class="round" style="background:var(--lime-ink)">${I.arrow('#FFE070')}</span><span class="grow">${t("Sat · leave 10:20","토 · 10:20 출발")}</span><span class="t7">${t("11:00 part-time","11:00 아르바이트")}</span></button>
+  </div>${tabs("home")}`},
+
+{ n:"08", tab:"ear", title:t("Device","기기"),
+  say:t("Connected. Battery 82 percent.","연결됐어요. 배터리 82퍼센트."),
+  what:t("The ear tab is the unit itself: connection, battery, ear hook size, and what it is allowed to do — camera only while moving, which sounds it listens for, tones instead of words, speak less (your bus, your stop and a missed bus are still said), tap to answer.","귀 탭은 유닛 자체: 연결, 배터리, 고리 사이즈, 그리고 유닛이 하는 일 — 카메라는 이동 중에만, 알아들을 소리, 말 대신 신호음, 말 줄이기 (내 버스 · 내릴 곳 · 놓친 버스는 그대로 말함), 톡으로 대답."),
+  html:()=>{ const c = sc();
+  return `${status(c.dev)}<div class="content">
+    <div class="topbar"><span class="t1">${t("Device","기기")}</span><span class="pill lime s12">${t("Connected","연결됨")}</span></div>
+    <div class="device">
+      <img src="../product/unit_touch-yellow_cut.png" alt="Along unit">
+      <div class="grow"><div class="t5">Along</div><div class="t7 mute">${t("Right ear · Ear Hook M","오른쪽 귀 · 고리 M")}</div>
+        <div class="rowx t7" style="margin-top:10px"><span>${t("Battery","배터리")}</span><span class="num">${c.batt}%</span></div><div class="meter"><i style="width:${c.batt}%"></i></div></div>
+    </div>
+    <div class="card" style="padding:4px 18px">
+      <div class="item"><span class="round" style="background:var(--violet)">${I.eye('#fff')}</span><div class="grow"><div class="t5">${t("Camera","카메라")}</div><div class="t7 ${c.camera ? '' : 'mute'}"${c.camera ? ' style="color:var(--violet)"' : ''}>${c.camera || t("only while moving · nothing saved","이동 중에만 · 저장 안 함")}</div></div><span class="toggle${SCENE === "live" && CAM === false ? " off" : ""}"></span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.wave('currentColor')}</span><div class="grow"><div class="t5">${t("Listens for","알아들을 소리")}</div><div class="t7 mute">${t("announcements · bell · card reader","안내방송 · 하차벨 · 카드 단말기")}</div></div><span class="toggle"></span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.ear('currentColor')}</span><div class="grow"><div class="t5">${t("Tones instead of words","말 대신 신호음")}</div><div class="t7 mute">${t("tick when your bus is in view","내 버스가 보이면 틱")}</div></div><span class="toggle"></span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.wave('currentColor')}</span><div class="grow"><div class="t5">${t("Speak less","말 줄이기")}</div><div class="t7 mute">${t("your bus, your stop and a missed bus still said","내 버스 · 내릴 곳 · 놓친 버스는 그대로")}</div></div><span class="toggle off"></span></div>
+      <div class="item"><span class="round" style="background:var(--soft)">${I.plus('currentColor')}</span><div class="grow"><div class="t5">${t("Touch","터치")}</div><div class="t7 mute">${t("tap = yes · hold = no","톡 = 응 · 길게 = 아니")}</div></div><span class="toggle off"></span></div>
+    </div>
+    <div class="card"><div class="rowx"><span class="t5">${t("Noticed today","오늘 알아본 것")}</span><span class="t5 num">${c.seen} ›</span></div></div>
+  </div>${tabs("ear")}`; }},
+  ];
+}
+
+/* ---------- theme ---------- */
+let TH = "light";
+try { TH = localStorage.getItem("along-theme") || "light"; } catch (e) {}
+const qth = new URLSearchParams(location.search).get("theme"); if (qth) TH = qth;
+function applyTheme() {
+  document.documentElement.dataset.theme = TH;
+  document.querySelectorAll("#themesw button").forEach(b => b.classList.toggle("on", b.dataset.th === TH));
+}
+document.querySelectorAll("#themesw button").forEach(b => b.onclick = () => { TH = b.dataset.th; try { localStorage.setItem("along-theme", TH); } catch (e) {} applyTheme(); });
+applyTheme();
+
+/* ---------- render ---------- */
+function render() {
+  const a = document.activeElement, keep = a && a.id && a.tagName === "INPUT" ? [a.id, a.selectionStart] : null;
+  draw();
+  if (keep) { const e = document.getElementById(keep[0]); if (e) { e.focus(); try { e.setSelectionRange(keep[1], keep[1]); } catch (x) {} } }
+}
+function draw() {
+  document.documentElement.lang = L;
+  document.getElementById("intro").innerHTML = t(
+    "<b>Your schedule, and every move between it.</b> The phone plans the day and shows the moves; the unit sees, hears and talks on the way.",
+    "<b>내 일정, 그리고 그 사이의 모든 이동.</b> 폰은 하루를 계획하고 이동을 보여 주고, 이동 중에는 유닛이 보고 듣고 말해요.");
+  document.getElementById("tabsnote").innerHTML = [
+    t("Tabs:","탭:"), t("Home = dashboard (widgets, day summary)","홈 = 대시보드 (위젯 · 하루 요약)"),
+    t("Plan = make and add plans (stack)","계획 = 일정 짜고 넣기 (스택)"), t("Move = next move, on the bus, re-plan, gaps","이동 = 다음 이동 · 버스 안 · 다시 맞추기 · 일정 사이"), t("Device = the unit","기기 = 유닛 설정")].map(x => `<span>${x}</span>`).join("");
+  document.getElementById("meta").innerHTML = t(
+    "v3.4 · 19 Nov 2026 · light (dark: switch), Toss grounds: many boxes = light grey ground · white boxes, few = white ground · grey boxes · type: Toss TDS<br>black = bus · yellow = my places · coral = slipped<br>iPhone 15 Pro · 393 × 852 · Ulsan, Thursday",
+    "v3.4 · 2026.11.19 · 라이트 (다크는 스위치), 토스식 바탕: 상자 많음 = 연회색 바탕 · 흰 상자, 적음 = 흰 바탕 · 회색 상자 · 글자: 토스 TDS<br>검정 = 버스 · 노랑 = 내 장소 · 코럴 = 어긋남<br>iPhone 15 Pro · 393 × 852 · 울산, 목요일");
+  document.querySelectorAll(".lang button[data-l]").forEach(b => b.classList.toggle("on", b.dataset.l === L));
+  const tabName = { home:t("Home","홈"), plan:t("Plan","계획"), route:t("Move","이동"), ear:t("Device","기기") };
+  document.getElementById("row").innerHTML = screens().map(s => `
+  <figure class="screen">
+    <div class="phone${s.ground === "white" ? " g-white" : ""}">${s.html()}</div>
+    <figcaption><div class="s12 mute">${s.n}</div><h3 class="t2">${s.title}${s.tab ? `<span class="tabchip s12">${tabName[s.tab]}</span>` : ""}</h3>
+      <div class="say t6r"><b class="s12">${t("Unit says","유닛이 하는 말")}</b>${s.say}</div>
+      <div class="what s11">${s.what}</div></figcaption>
+  </figure>`).join("");
+}
+document.querySelectorAll(".lang button[data-l]").forEach(b => b.onclick = () => { L = b.dataset.l; try { localStorage.setItem("along-lang", L); } catch (e) {} render(); });
+render();
+</script>
+</body>
+</html>

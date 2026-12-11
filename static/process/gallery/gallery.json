@@ -1,0 +1,429 @@
+{
+ "groups": [
+  {
+   "key": "ride",
+   "en": "Ride-Alongs",
+   "ko": "동행 조사",
+   "when_en": "Oct 7",
+   "when_ko": "10월 7일"
+  },
+  {
+   "key": "shop",
+   "en": "Product Study",
+   "ko": "제품 탐구",
+   "when_en": "Oct 7",
+   "when_ko": "10월 7일"
+  },
+  {
+   "key": "sketch",
+   "en": "Sketches",
+   "ko": "스케치",
+   "when_en": "Oct 16–29",
+   "when_ko": "10월 16–29일"
+  },
+  {
+   "key": "camera",
+   "en": "Camera Test",
+   "ko": "카메라 시험",
+   "when_en": "Oct 27",
+   "when_ko": "10월 27일"
+  },
+  {
+   "key": "model",
+   "en": "Product Model",
+   "ko": "상용모델",
+   "when_en": "Oct 29 – Dec 9",
+   "when_ko": "10월 29일 – 12월 9일"
+  },
+  {
+   "key": "modeling",
+   "en": "Modeling Model",
+   "ko": "모델링모델",
+   "when_en": "Nov 18–30",
+   "when_ko": "11월 18–30일"
+  },
+  {
+   "key": "working",
+   "en": "Working Prototype",
+   "ko": "작동 프로토타입",
+   "when_en": "Nov 5 – Dec 1",
+   "when_ko": "11월 5일 – 12월 1일"
+  }
+ ],
+ "items": [
+  {
+   "src": "process/gallery/01.jpg",
+   "thumb": "process/gallery/01_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Oct 7",
+   "date_ko": "10월 7일",
+   "en": "Ride-along: a bus user checks the route on the bus.",
+   "ko": "동행 조사: 버스 안에서 경로를 확인하는 참여자.",
+   "group": "ride"
+  },
+  {
+   "src": "process/gallery/02.jpg",
+   "thumb": "process/gallery/02_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Oct 7",
+   "date_ko": "10월 7일",
+   "en": "Ride-along on a real trip.",
+   "ko": "실제 이동에 함께 탄 동행 조사.",
+   "group": "ride"
+  },
+  {
+   "src": "process/gallery/03.jpg",
+   "thumb": "process/gallery/03_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Oct 7",
+   "date_ko": "10월 7일",
+   "en": "Bone-conduction headsets in a shop.",
+   "ko": "매장의 골전도 헤드셋.",
+   "group": "shop"
+  },
+  {
+   "src": "process/gallery/04.jpg",
+   "thumb": "process/gallery/04_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Oct 7",
+   "date_ko": "10월 7일",
+   "en": "Trying a bone-conduction headset.",
+   "ko": "골전도 헤드셋 써 보기.",
+   "group": "shop"
+  },
+  {
+   "src": "process/gallery/05.jpg",
+   "thumb": "process/gallery/05_t.jpg",
+   "w": 1600,
+   "h": 752,
+   "date_en": "Oct 16",
+   "date_ko": "10월 16일",
+   "en": "Ear-hook form sketch.",
+   "ko": "귀걸이 형태 스케치.",
+   "group": "sketch"
+  },
+  {
+   "src": "process/gallery/06.jpg",
+   "thumb": "process/gallery/06_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Oct 29",
+   "date_ko": "10월 29일",
+   "en": "Form sketch: the body and the ear hook.",
+   "ko": "형태 스케치: 몸체와 귀걸이.",
+   "group": "sketch"
+  },
+  {
+   "src": "process/gallery/07.jpg",
+   "thumb": "process/gallery/07_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Oct 29",
+   "date_ko": "10월 29일",
+   "en": "Ear-hook sketch on grid paper.",
+   "ko": "모눈종이 위 귀걸이 스케치.",
+   "group": "sketch"
+  },
+  {
+   "src": "process/gallery/08.jpg",
+   "thumb": "process/gallery/08_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Oct 27",
+   "date_ko": "10월 27일",
+   "en": "The test rig’s first camera frame.",
+   "ko": "시험 장치 카메라의 첫 화면.",
+   "group": "camera"
+  },
+  {
+   "src": "process/gallery/09.jpg",
+   "thumb": "process/gallery/09_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 1",
+   "date_ko": "12월 1일",
+   "en": "Ear hooks S, M and L from the print shop, white TPU.",
+   "ko": "외주로 받은 고리 S, M, L, 흰색 TPU.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/10.jpg",
+   "thumb": "process/gallery/10_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 1",
+   "date_ko": "12월 1일",
+   "en": "A test print of the outline pad, with the ear hooks and a one-piece print of the body on it.",
+   "ko": "윤곽선 패드 시험 출력 위에 고리와 한 덩어리 몸체 출력.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/11.jpg",
+   "thumb": "process/gallery/11_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 4",
+   "date_ko": "12월 4일",
+   "en": "The camera module, held up to measure the lens seat of the product model.",
+   "ko": "상용모델 렌즈 자리를 재려고 든 카메라 모듈.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/12.jpg",
+   "thumb": "process/gallery/12_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 4",
+   "date_ko": "12월 4일",
+   "en": "The camera module and its board, from the side.",
+   "ko": "카메라 모듈과 보드, 옆에서.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/13.jpg",
+   "thumb": "process/gallery/13_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 7",
+   "date_ko": "12월 7일",
+   "en": "Ear hooks printed at school in clear TPU, next to the white ones.",
+   "ko": "학교에서 투명 TPU로 뽑은 이어 후크들, 흰 후크 옆에.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/14.jpg",
+   "thumb": "process/gallery/14_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Dec 8",
+   "date_ko": "12월 8일",
+   "en": "Product model parts from the maker: the body, the touch plate and the bone conduction pad, with a clear ear hook.",
+   "ko": "업체에서 받은 상용모델 부품: 몸체, 터치 판, 골전도 패드, 그리고 투명 이어 후크.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/15.jpg",
+   "thumb": "process/gallery/15_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 8",
+   "date_ko": "12월 8일",
+   "en": "The body with the touch plate and the lens on.",
+   "ko": "터치 판과 렌즈를 붙인 몸체.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/16.jpg",
+   "thumb": "process/gallery/16_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 9",
+   "date_ko": "12월 9일",
+   "en": "The product model, put together: the body and a clear ear hook.",
+   "ko": "다 맞춘 상용모델: 몸체와 투명 이어 후크.",
+   "group": "model"
+  },
+  {
+   "src": "process/gallery/17.jpg",
+   "thumb": "process/gallery/17_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Nov 18",
+   "date_ko": "11월 18일",
+   "en": "Modeling model v1: the first look with every part inside.",
+   "ko": "모델링모델 v1: 속 부품까지 넣은 첫 모습.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/18.jpg",
+   "thumb": "process/gallery/18_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Nov 18",
+   "date_ko": "11월 18일",
+   "en": "Modeling model v1, taken apart.",
+   "ko": "모델링모델 v1 분해.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/19.jpg",
+   "thumb": "process/gallery/19_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 19",
+   "date_ko": "11월 19일",
+   "en": "Modeling model v2.",
+   "ko": "모델링모델 v2.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/20.jpg",
+   "thumb": "process/gallery/20_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 19",
+   "date_ko": "11월 19일",
+   "en": "Modeling model v2, taken apart.",
+   "ko": "모델링모델 v2 분해.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/21.jpg",
+   "thumb": "process/gallery/21_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 19",
+   "date_ko": "11월 19일",
+   "en": "Modeling model v2, the inside.",
+   "ko": "모델링모델 v2 속.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/22.jpg",
+   "thumb": "process/gallery/22_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Nov 25",
+   "date_ko": "11월 25일",
+   "en": "Modeling model v3 in the ordered colours: gloss white shell, pale yellow touch plate.",
+   "ko": "모델링모델 v3, 주문한 색: 유광 흰 쉘, 옅은 노랑 터치 판.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/23.jpg",
+   "thumb": "process/gallery/23_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 25",
+   "date_ko": "11월 25일",
+   "en": "Modeling model v3, taken apart.",
+   "ko": "모델링모델 v3 분해.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/24.jpg",
+   "thumb": "process/gallery/24_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 25",
+   "date_ko": "11월 25일",
+   "en": "The magnet joint between the ear hook and the body.",
+   "ko": "이어 후크와 몸체를 잇는 자석.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/25.jpg",
+   "thumb": "process/gallery/25_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Nov 25",
+   "date_ko": "11월 25일",
+   "en": "The skin side: the bone conduction pad.",
+   "ko": "피부 쪽: 골전도 패드.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/26.jpg",
+   "thumb": "process/gallery/26_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 30",
+   "date_ko": "11월 30일",
+   "en": "The camera side, see-through, with the parts inside.",
+   "ko": "카메라 쪽을 투명하게, 속 부품까지.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/27.jpg",
+   "thumb": "process/gallery/27_t.jpg",
+   "w": 1600,
+   "h": 900,
+   "date_en": "Nov 30",
+   "date_ko": "11월 30일",
+   "en": "Inside the shell, in black and white.",
+   "ko": "쉘 속, 흑백으로.",
+   "group": "modeling"
+  },
+  {
+   "src": "process/gallery/28.jpg",
+   "thumb": "process/gallery/28_t.jpg",
+   "w": 1600,
+   "h": 1200,
+   "date_en": "Nov 16",
+   "date_ko": "11월 16일",
+   "en": "Working model v6: measuring the board and battery.",
+   "ko": "작동모델 v6: 보드와 배터리 치수 재기.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/29.jpg",
+   "thumb": "process/gallery/29_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Nov 18",
+   "date_ko": "11월 18일",
+   "en": "Working model v10 print, board and battery in.",
+   "ko": "작동모델 v10 출력물, 보드와 배터리를 넣은 속.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/30.jpg",
+   "thumb": "process/gallery/30_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Nov 18",
+   "date_ko": "11월 18일",
+   "en": "Working model v10, closed.",
+   "ko": "작동모델 v10, 닫은 모습.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/31.jpg",
+   "thumb": "process/gallery/31_t.jpg",
+   "w": 1600,
+   "h": 720,
+   "date_en": "Nov 26",
+   "date_ko": "11월 26일",
+   "en": "Soldering the battery and the board.",
+   "ko": "배터리와 보드 납땜.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/32.jpg",
+   "thumb": "process/gallery/32_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 1",
+   "date_ko": "12월 1일",
+   "en": "Inside the working model: battery, switch and board.",
+   "ko": "작동모델 속: 배터리, 스위치, 보드.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/33.jpg",
+   "thumb": "process/gallery/33_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 1",
+   "date_ko": "12월 1일",
+   "en": "The battery and the switch, up close.",
+   "ko": "배터리와 스위치, 가까이.",
+   "group": "working"
+  },
+  {
+   "src": "process/gallery/34.jpg",
+   "thumb": "process/gallery/34_t.jpg",
+   "w": 1200,
+   "h": 1600,
+   "date_en": "Dec 1",
+   "date_ko": "12월 1일",
+   "en": "The battery and board compartments.",
+   "ko": "배터리 칸과 보드 칸.",
+   "group": "working"
+  }
+ ]
+}

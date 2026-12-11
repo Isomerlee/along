@@ -1,0 +1,12 @@
+{
+  "name": "Along",
+  "short_name": "Along",
+  "start_url": "/app",
+  "display": "fullscreen",
+  "background_color": "#F4F5F2",
+  "theme_color": "#F4F5F2",
+  "icons": [
+    { "src": "/static/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
